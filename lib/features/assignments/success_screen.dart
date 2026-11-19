@@ -78,9 +78,10 @@ class SuccessScreen extends ConsumerWidget {
         final site = pickLocalized(context, a.siteNameAr, a.siteNameEn);
         final task = site.isEmpty ? name : '$name — $site';
         // submitted_at is filled in by the server, so it is still null here
-        // on the hop straight from the signature pad.
+        // on the hop straight from the signature pad. When it is there it
+        // is UTC: toLocal(), or 18:46 in Cairo reads "16:46".
         final at = DateFormat.Hm(locale)
-            .format(a.submittedAt ?? DateTime.now());
+            .format((a.submittedAt ?? DateTime.now()).toLocal());
         detail = queued
             ? t.successQueuedBody(task)
             : t.successDetail(task, at);

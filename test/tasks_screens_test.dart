@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:go_router/go_router.dart';
 import 'package:o_house/data/fixtures.dart';
 import 'package:o_house/data/providers.dart';
@@ -780,5 +781,31 @@ void main() {
       expect(find.text('Dirty'), findsOneWidget);
       expect(find.text('o5'), findsNothing);
     });
+  });
+
+  // 19 Nov, on the OPPO: a round signed at 18:46 in Cairo read "16:46" under
+  // the signature, because the server's UTC time was formatted as it came.
+  testWidgets('the signature time is the phone\'s time, not UTC', (
+    tester,
+  ) async {
+    final utc = DateTime.utc(2026, 11, 19, 16, 46);
+    // As the API sends it, through the same parser as a real round.
+    final round = Assignment.fromJson({
+      ..._choiceRound().toCacheJson(),
+      'submitted_at': '2026-11-19T16:46:00+00:00',
+    });
+    await _pump(
+      tester,
+      const HistoryDetailScreen(assignmentId: 'c1'),
+      assignments: [round],
+    );
+
+    String shown(DateTime t) => DateFormat('d MMM y, HH:mm', 'en').format(t);
+    final local = shown(utc.toLocal());
+    expect(find.textContaining(local), findsOneWidget);
+    // Only telling on a machine away from UTC (this one is in Cairo).
+    if (utc.toLocal().timeZoneOffset != Duration.zero) {
+      expect(find.textContaining(shown(utc)), findsNothing);
+    }
   });
 }

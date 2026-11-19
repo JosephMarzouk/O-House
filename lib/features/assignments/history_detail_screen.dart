@@ -222,7 +222,11 @@ class _Signature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final signedAt = assignment.submittedAt ?? assignment.completedAt;
+    // The server sends UTC ("…+00:00"), which DateTime.parse keeps as UTC;
+    // formatted as it is, a round signed at 18:46 in Cairo read "16:46".
+    // Shown in the phone's own time, like every other clock in the app.
+    final signedAt = (assignment.submittedAt ?? assignment.completedAt)
+        ?.toLocal();
     final caption = [
       if (assignment.assigneeName.isNotEmpty) assignment.assigneeName,
       if (signedAt != null)
