@@ -21,6 +21,7 @@ import '../../models/club_zone.dart';
 import '../../theme.dart';
 import '../../video_shrink.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/category_header.dart';
 import '../../widgets/error_snack.dart';
 import '../../widgets/round_gone.dart';
 import '../../widgets/subtask_tile.dart';
@@ -39,7 +40,9 @@ import 'qr_scan.dart';
 /// quoted back in the flag note and on the dashboard — read the same
 /// whichever keyboard typed it. Every other type is only trimmed: yes/no and
 /// pass/fail are canonical already, and free text is matched without regard
-/// to case server-side, where a comma is just a comma.
+/// to case server-side, where a comma is just a comma. A `choice` answer is
+/// an option id, passed through as it is (only trimmed): folding digits in it
+/// would send an id that matches no option and no `in` rule.
 String normalizeAnswer(String type, String raw) {
   final s = raw.trim();
   if (type != 'number') return s;
@@ -65,6 +68,9 @@ String normalizeAnswer(String type, String raw) {
 /// A follow_up item is deliberately NOT answered: its answer is on the server
 /// but wrong, and it only counts again once it is re-answered here. The
 /// progress count and the follow-up submit gate both depend on that.
+///
+/// A picked choice option is a staged answer like any other (its id), so a
+/// choice item counts here, and in [canSubmitStaged], with nothing special.
 bool isItemChecked(AssignmentItem i, Map<String, String> staged) =>
     i.status == 'done' || staged.containsKey(i.id);
 
@@ -590,6 +596,24 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         .length;
     // Cached with the round, so it is there offline.
     final hasNote = assignment.taskNote?.trim().isNotEmpty ?? false;
+    // The list's rows: the instructions, then the items with a category
+    // heading wherever the category changes (startsCategory). Headings and
+    // the note are plain widgets; an item stays an item, so its tile is still
+    // built lazily, with the field controller the screen owns.
+    final items = assignment.items;
+    final rows = <Object>[
+      if (hasNote) _Instructions(note: assignment.taskNote!.trim()),
+      for (var i = 0; i < items.length; i++) ...[
+        if (startsCategory(items, i))
+          Padding(
+            // A little more air above a heading than between two items, so
+            // it groups with the questions under it.
+            padding: EdgeInsets.only(top: i == 0 && !hasNote ? 0 : 8),
+            child: CategoryHeader(item: items[i]),
+          ),
+        items[i],
+      ],
+    ];
     // Work already queued on this round (Submit, then back out of the pad):
     // it can go to signing again without staging anything new.
     final queued =
@@ -624,13 +648,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
-                itemCount: assignment.items.length + (hasNote ? 1 : 0),
+                itemCount: rows.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
-                  if (hasNote && i == 0) {
-                    return _Instructions(note: assignment.taskNote!.trim());
-                  }
-                  final item = assignment.items[hasNote ? i - 1 : i];
+                  final row = rows[i];
+                  if (row is! AssignmentItem) return row as Widget;
+                  final item = row;
                   // A done answer is already on the server and cannot be
                   // taken back; only this session's are reversible. A
                   // follow_up item stays open — re-answering it is the point.

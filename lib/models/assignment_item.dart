@@ -1,3 +1,38 @@
+/// One answer a `choice` item offers (assignment_items.options, a jsonb list
+/// of `{id, text_en, text_ar}` the server copied from the place's question).
+/// The answer sent for a pick is [id], never the label: the label can be
+/// edited on the portal later, the id is what `correct: {"in": [...]}` names.
+class ChoiceOption {
+  const ChoiceOption({
+    required this.id,
+    required this.textEn,
+    required this.textAr,
+  });
+
+  final String id;
+  final String textEn;
+  final String textAr;
+
+  /// Null for an entry with no id: there is nothing it could send, so it is
+  /// left out rather than shown as a button that answers ''.
+  static ChoiceOption? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    if (id == null || '$id'.isEmpty) return null;
+    return ChoiceOption(
+      id: '$id',
+      textEn: json['text_en'] as String? ?? '',
+      textAr: json['text_ar'] as String? ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text_en': textEn,
+    'text_ar': textAr,
+  };
+}
+
 /// Mirrors public.assignment_items. Field names match the DB column names
 /// (and, in turn, the templates.items JSON keys) exactly on purpose — see
 /// §2 of the plan.
@@ -7,7 +42,7 @@ class AssignmentItem {
   final String textEn;
   final String textAr;
 
-  /// yesno | pass_fail | number | text. Picks the answer control
+  /// yesno | pass_fail | number | text | choice. Picks the answer control
   /// (subtask_tile.dart) and the answer's wire shape (normalizeAnswer).
   final String type;
   final bool critical; // display emphasis only — does not gate submission
@@ -26,15 +61,31 @@ class AssignmentItem {
   /// or free text. Null on anything ticked before 0013 captured answers.
   final String? answer;
 
-  /// `{"eq": ...}` or `{"min": n, "max": n}`, or null for no rule. Judged
-  /// server-side only (answer_ok() in 0013); the app reads it for one thing,
-  /// telling a flagged item what was expected (formatCorrect).
+  /// `{"eq": ...}`, `{"min": n, "max": n}`, or for a choice item
+  /// `{"in": [optionId, ...]}` (the acceptable picks), or null for no rule.
+  /// Judged server-side only (answer_ok() in 0013); the app reads it for one
+  /// thing, telling a flagged item what was expected (formatCorrect). Kept as
+  /// the raw map: `in` needs the item's [options] to mean anything.
   final Map<String, dynamic>? correct;
 
   /// The first wrong answer and when it was given. Kept after a re-answer
   /// clears the flag, as the history of what was fixed.
   final String? flaggedAnswer;
   final DateTime? flaggedAt;
+
+  /// A `choice` item's answers, in the order the admin listed them. Empty for
+  /// every other type, and on rows from an API older than build 5.
+  final List<ChoiceOption> options;
+
+  /// The question's category on its place (templates.categories), copied
+  /// onto the row when the checklist was made, so a later rename on the
+  /// portal never relabels work already done. All null = uncategorised: no
+  /// heading. The server sends the items grouped by category in sort order
+  /// (uncategorised first), so the screens only start a heading where the
+  /// id changes.
+  final String? categoryId;
+  final String? categoryEn;
+  final String? categoryAr;
 
   const AssignmentItem({
     required this.id,
@@ -54,6 +105,10 @@ class AssignmentItem {
     this.correct,
     this.flaggedAnswer,
     this.flaggedAt,
+    this.options = const [],
+    this.categoryId,
+    this.categoryEn,
+    this.categoryAr,
   });
 
   bool get isSatisfied =>
@@ -92,6 +147,14 @@ class AssignmentItem {
     flaggedAt: json['flagged_at'] == null
         ? null
         : DateTime.parse(json['flagged_at'] as String),
+    // Not a list (null on old rows, or malformed) reads as no options, for the
+    // same reason as `correct` above: one bad row must not blank the list.
+    options: json['options'] is List
+        ? [for (final o in json['options'] as List) ?ChoiceOption.tryParse(o)]
+        : const [],
+    categoryId: json['category_id'] as String?,
+    categoryEn: json['category_en'] as String?,
+    categoryAr: json['category_ar'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -112,5 +175,11 @@ class AssignmentItem {
     'correct': correct,
     'flagged_answer': flaggedAnswer,
     'flagged_at': flaggedAt?.toIso8601String(),
+    // The offline cache is this map: whatever is left out here is gone the
+    // next time the round is read from the phone instead of the server.
+    'options': [for (final o in options) o.toJson()],
+    'category_id': categoryId,
+    'category_en': categoryEn,
+    'category_ar': categoryAr,
   };
 }

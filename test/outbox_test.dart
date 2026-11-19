@@ -425,6 +425,16 @@ void main() {
     expect(shouldRefresh(last, last.add(const Duration(seconds: 1)), failed: true), isTrue);
   });
 
+  test('a choice answer goes out as its option id, untouched', () async {
+    final db = _MemDb()
+      ..add('1', 'A', 'answer', payload: {'itemId': 'i1', 'answer': 'c0a8-٢,7'});
+    final api = _FakeApi((_) {});
+    await sync(db, api).drain();
+
+    expect(api.calls, ['/assignments/A/items/i1/answer']);
+    expect(api.bodies['/assignments/A/items/i1/answer'], {'answer': 'c0a8-٢,7'});
+  });
+
   group('applyLocal: queued work shows before it is sent', () {
     Assignment round({String status = 'in_progress', DateTime? deadline}) =>
         Assignment.fromJson({
@@ -468,6 +478,45 @@ void main() {
       expect(a.signatureUrl, endsWith('s.png'));
     });
 
+    test('a queued choice answer keeps the options and the category', () {
+      final cached = Assignment.fromJson({
+        'id': 'A',
+        'inspector_id': 'u1',
+        'status': 'in_progress',
+        'effective_status': 'in_progress',
+        'items': [
+          {
+            'id': 'i1',
+            'assignment_id': 'A',
+            'type': 'choice',
+            'status': 'pending',
+            'photo_paths': <String>[],
+            'options': [
+              {'id': 'o1', 'text_en': 'Full', 'text_ar': 'ممتلئ'},
+              {'id': 'o2', 'text_en': 'Empty', 'text_ar': 'فارغ'},
+            ],
+            'category_id': 'cat-1',
+            'category_en': 'Linen',
+            'category_ar': 'المفروشات',
+          },
+        ],
+      });
+      final a = applyLocal(
+        cached,
+        [op('answer', {'itemId': 'i1', 'answer': 'o2'})],
+        evidencePath: '/ev',
+        serverNow: now,
+      );
+      final item = a.items.single;
+      expect(item.answer, 'o2');
+      expect(item.options.map((o) => o.id), ['o1', 'o2']);
+      expect(item.categoryEn, 'Linen');
+      // And through the cache the round is stored in.
+      final cachedBack = Assignment.fromJson(a.toCacheJson()).items.single;
+      expect(cachedBack.options.last.textAr, 'فارغ');
+      expect(cachedBack.categoryId, 'cat-1');
+    });
+
     test("a window that closed offline shows as expired, by the server's clock", () {
       final past = now.subtract(const Duration(minutes: 1));
       expect(applyLocal(round(deadline: past), [], evidencePath: '/ev', serverNow: now).effectiveStatus, 'expired');
@@ -484,9 +533,10 @@ void main() {
   });
 
   test('RoundDraft survives the round trip through the database', () {
-    final d = RoundDraft(answers: {'i1': 'yes'}, photos: {'i1': ['p1', 'p2']});
+    final d = RoundDraft(answers: {'i1': 'yes', 'i2': 'opt-7'}, photos: {'i1': ['p1', 'p2']});
     final back = RoundDraft.fromJson(d.toJson());
-    expect(back.answers, {'i1': 'yes'});
+    // A choice answer is an option id, kept as a string like any other.
+    expect(back.answers, {'i1': 'yes', 'i2': 'opt-7'});
     expect(back.photos, {'i1': ['p1', 'p2']});
     expect(RoundDraft.fromJson(null).isEmpty, isTrue);
   });

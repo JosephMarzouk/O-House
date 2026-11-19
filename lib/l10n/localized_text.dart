@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
 import '../models/assignment.dart';
+import '../models/assignment_item.dart';
 import 'app_localizations.dart';
 
 /// Bilingual DB columns (title_en/title_ar, site_name_en/site_name_ar) come
@@ -72,10 +73,29 @@ String groupTitle(BuildContext context, Assignment a) {
   return pickLocalized(context, a.titleAr, a.titleEn);
 }
 
+/// A choice option's label in the reader's language, the other one when that
+/// is empty, and the bare id when both are (better than a blank button).
+String optionLabel(BuildContext context, ChoiceOption o) {
+  final label = pickLocalized(context, o.textAr, o.textEn);
+  return label.isEmpty ? o.id : label;
+}
+
 /// An answer the way a person should read it. yes/no and pass/fail are stored
 /// as those English keywords whatever the app's language, so they are
 /// translated here; a number or free text is shown exactly as given.
-String formatAnswer(BuildContext context, String answer) {
+///
+/// A choice item's answer is an option id, so pass the item's [options]: the
+/// id reads as that option's label. An id no longer among them (the option
+/// was removed after the answer was sent) shows as itself rather than
+/// vanishing.
+String formatAnswer(
+  BuildContext context,
+  String answer, {
+  List<ChoiceOption> options = const [],
+}) {
+  for (final o in options) {
+    if (o.id == answer) return optionLabel(context, o);
+  }
   final t = AppLocalizations.of(context)!;
   return switch (answer.trim().toLowerCase()) {
     'yes' => t.answerYes,
@@ -95,10 +115,27 @@ String formatAnswer(BuildContext context, String answer) {
 /// there is no expectation to show. Bounds count only as JSON numbers, the
 /// same jsonb_typeof check answer_ok() makes: a quoted "3" is no bound there
 /// either.
-String? formatCorrect(BuildContext context, Map<String, dynamic>? correct) {
+///
+/// A choice item's `{"in": [ids]}` reads as the acceptable labels, "A / B",
+/// from [options]. Ids no longer among the options are left out (an id means
+/// nothing to the reader); none left = null, nothing to show.
+String? formatCorrect(
+  BuildContext context,
+  Map<String, dynamic>? correct, {
+  List<ChoiceOption> options = const [],
+}) {
   if (correct == null) return null;
   final eq = correct['eq'];
-  if (eq is String) return formatAnswer(context, eq);
+  if (eq is String) return formatAnswer(context, eq, options: options);
+  final accepted = correct['in'];
+  if (accepted is List) {
+    final ids = {for (final id in accepted) '$id'};
+    final labels = [
+      for (final o in options)
+        if (ids.contains(o.id)) optionLabel(context, o),
+    ];
+    return labels.isEmpty ? null : labels.join(' / ');
+  }
 
   // 3, not 3.0 — a whole bound can come back from jsonb as a float.
   String? bound(Object? n) =>

@@ -11,6 +11,7 @@ import '../../models/assignment.dart';
 import '../../models/assignment_item.dart';
 import '../../theme.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/category_header.dart';
 import '../../widgets/evidence_video.dart';
 import '../../widgets/photo_thumb.dart';
 import '../../widgets/round_gone.dart';
@@ -72,7 +73,20 @@ class HistoryDetailScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 34),
                 children: [
                   _Label(t.historyDetailChecklist(a.doneCount, a.items.length)),
-                  for (final item in a.items) _ItemRow(item: item),
+                  for (var i = 0; i < a.items.length; i++) ...[
+                    // The same category headings as the checklist had.
+                    if (startsCategory(a.items, i))
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          26,
+                          i == 0 ? 0 : 16,
+                          26,
+                          8,
+                        ),
+                        child: CategoryHeader(item: a.items[i]),
+                      ),
+                    _ItemRow(item: a.items[i]),
+                  ],
                   _Label(t.signatureTitle),
                   _Signature(assignment: a, locale: locale),
                   if (a.reviewNote != null && a.reviewNote!.isNotEmpty) ...[
@@ -160,7 +174,7 @@ class _ItemRow extends StatelessWidget {
                 if (item.answer != null) ...[
                   const SizedBox(height: 3),
                   Text(
-                    formatAnswer(context, item.answer!),
+                    formatAnswer(context, item.answer!, options: item.options),
                     style: TextStyle(
                       fontSize: 13.5,
                       height: 1.3,

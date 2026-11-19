@@ -10,7 +10,8 @@ import 'photo_thumb.dart';
 /// answers it, and a separate camera button.
 ///
 /// The control follows the item's type — a Yes/No or Pass/Fail pair, a number
-/// field, a text field — because mark_item_done() now weighs an answer against
+/// field, a text field, a stacked list of the admin's options (`choice`,
+/// build 5) — because mark_item_done() now weighs an answer against
 /// the item's `correct` rule (0013), and a bare tick carries nothing to weigh.
 /// That is also why the tile body no longer toggles anything: a tap on "Pool
 /// deck" cannot say which answer it means.
@@ -138,7 +139,7 @@ class SubtaskTile extends StatelessWidget {
                       _FollowUpNote(item: item),
                     ],
                     const SizedBox(height: 10),
-                    _answerControl(t),
+                    _answerControl(context, t),
                   ],
                 ),
               ),
@@ -175,7 +176,7 @@ class SubtaskTile extends StatelessWidget {
   /// wrong answer, and showing it picked would read as answered while the
   /// item is waiting on a new one. (A field's text is the controller's,
   /// seeded the same way by the screen.)
-  Widget _answerControl(AppLocalizations t) {
+  Widget _answerControl(BuildContext context, AppLocalizations t) {
     final shown = staged ?? (item.status == 'done' ? item.answer : null);
     final onChanged = locked ? null : onAnswer;
     return switch (item.type) {
@@ -183,6 +184,17 @@ class SubtaskTile extends StatelessWidget {
         controller: controller,
         number: item.type == 'number',
         hint: item.type == 'number' ? t.answerNumberHint : t.answerTextHint,
+        onChanged: onChanged,
+      ),
+      // One pick from the admin's list; the answer is the option's id. A
+      // choice item with no usable options (an admin slip) falls through to
+      // the default below, so it can still be answered rather than not at
+      // all; the server then judges that answer like any other miss.
+      'choice' when item.options.isNotEmpty => _ChoiceList(
+        options: [
+          for (final o in item.options) (o.id, optionLabel(context, o)),
+        ],
+        selected: shown,
         onChanged: onChanged,
       ),
       'pass_fail' => _ChoicePair(
@@ -228,15 +240,75 @@ class _ChoicePair extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: _choice(first)),
-      const SizedBox(width: 8),
-      Expanded(child: _choice(second)),
+      for (final (i, (value, label)) in [first, second].indexed) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: _ChoiceButton(
+            value: value,
+            label: label,
+            picked: selected == value,
+            onChanged: onChanged,
+          ),
+        ),
+      ],
     ],
   );
+}
 
-  Widget _choice((String, String) option) {
-    final (value, label) = option;
-    final picked = selected == value;
+/// A `choice` item's options, one full-width button each, stacked: labels are
+/// the admin's own words and can run long, which a row of two could not
+/// hold. Same behaviour as [_ChoicePair]: one pick, tap it again to clear.
+class _ChoiceList extends StatelessWidget {
+  const _ChoiceList({
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<(String value, String label)> options;
+  final String? selected;
+
+  /// Null when locked.
+  final ValueChanged<String?>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, (value, label)) in options.indexed) ...[
+        if (i > 0) const SizedBox(height: 8),
+        _ChoiceButton(
+          value: value,
+          label: label,
+          picked: selected == value,
+          onChanged: onChanged,
+          maxLines: 3,
+        ),
+      ],
+    ],
+  );
+}
+
+/// One answer button, shared by [_ChoicePair] and [_ChoiceList].
+class _ChoiceButton extends StatelessWidget {
+  const _ChoiceButton({
+    required this.value,
+    required this.label,
+    required this.picked,
+    required this.onChanged,
+    this.maxLines = 1,
+  });
+
+  final String value;
+  final String label;
+  final bool picked;
+
+  /// Null when locked.
+  final ValueChanged<String?>? onChanged;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
     return Opacity(
       // Once locked, only the answer that was NOT given dims, as far as the
       // camera button does. The one that was sent stays at full strength —
@@ -267,16 +339,23 @@ class _ChoicePair extends StatelessWidget {
             child: ConstrainedBox(
               // 48, not the 56 of a primary: two of these sit in every tile.
               constraints: const BoxConstraints(minHeight: 48),
-              child: Center(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.2,
-                    fontWeight: picked ? FontWeight.w600 : FontWeight.w400,
-                    color: picked ? AppColors.onCyan : AppColors.text,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Center(
+                  child: Text(
+                    label,
+                    maxLines: maxLines,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.2,
+                      fontWeight: picked ? FontWeight.w600 : FontWeight.w400,
+                      color: picked ? AppColors.onCyan : AppColors.text,
+                    ),
                   ),
                 ),
               ),
@@ -340,7 +419,11 @@ class _FollowUpNote extends StatelessWidget {
     // The latest answer, which is the wrong one for as long as the item is
     // flagged; flagged_answer only keeps the first miss, as history.
     final given = item.answer ?? item.flaggedAnswer;
-    final expected = formatCorrect(context, item.correct);
+    final expected = formatCorrect(
+      context,
+      item.correct,
+      options: item.options,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -358,7 +441,9 @@ class _FollowUpNote extends StatelessWidget {
               [
                 t.followUpNeeded,
                 if (given != null)
-                  t.followUpYouAnswered(formatAnswer(context, given)),
+                  t.followUpYouAnswered(
+                    formatAnswer(context, given, options: item.options),
+                  ),
                 if (expected != null) t.followUpExpected(expected),
               ].join(' · '),
               style: const TextStyle(

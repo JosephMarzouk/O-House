@@ -3,6 +3,7 @@ import 'package:o_house/features/assignments/detail_screen.dart';
 import 'package:o_house/features/assignments/list_screen.dart';
 import 'package:o_house/models/assignment.dart';
 import 'package:o_house/models/assignment_item.dart';
+import 'package:o_house/widgets/category_header.dart';
 import 'package:o_house/widgets/evidence_video.dart';
 
 /// The two rules on these screens that can be wrong without looking wrong.
@@ -25,14 +26,17 @@ import 'package:o_house/widgets/evidence_video.dart';
 AssignmentItem _item(
   String id, {
   String status = 'pending',
+  String type = 'yesno',
   bool requiresPhoto = false,
   List<String> photoPaths = const [],
+  String? categoryId,
 }) => AssignmentItem(
   id: id,
   assignmentId: 'a1',
   textEn: 'Pool deck',
   textAr: 'حافة المسبح',
-  type: 'yesno',
+  type: type,
+  categoryId: categoryId,
   critical: false,
   requiresPhoto: requiresPhoto,
   sortOrder: 0,
@@ -220,6 +224,16 @@ void main() {
       expect(normalizeAnswer('pass_fail', 'fail'), 'fail');
     });
 
+    test('leaves a choice option id exactly as picked', () {
+      // Digits and commas in an id are part of the id: folding them would
+      // send something that matches no option and no `in` rule.
+      expect(normalizeAnswer('choice', '7f3c٢,a1-0e9b'), '7f3c٢,a1-0e9b');
+      expect(
+        normalizeAnswer('choice', 'c0a8012e-5b1f-4c7e-9d3a-2f6b8e1d4a7c'),
+        'c0a8012e-5b1f-4c7e-9d3a-2f6b8e1d4a7c',
+      );
+    });
+
     test('whitespace alone is no answer at all', () {
       expect(normalizeAnswer('number', '   '), isEmpty);
       expect(normalizeAnswer('text', '\n '), isEmpty);
@@ -232,6 +246,16 @@ void main() {
       // the right one.
       expect(isItemChecked(_item('i1'), {'i1': 'no'}), isTrue);
       expect(isItemChecked(_item('i1'), {}), isFalse);
+    });
+
+    test('a picked choice option is an answer like any other', () {
+      final choice = _item('i1', type: 'choice');
+      expect(isItemChecked(choice, {'i1': 'opt-2'}), isTrue);
+      expect(isItemChecked(choice, {}), isFalse);
+      expect(
+        canSubmitStaged(_a(items: [choice]), {'i1': 'opt-2'}, {}),
+        isTrue,
+      );
     });
 
     test('a follow_up item is unanswered until it is answered again', () {
@@ -378,6 +402,104 @@ void main() {
         }),
         ['photos/old.jpg', '/tmp/new.jpg'],
       );
+    });
+  });
+
+  group('AssignmentItem JSON', () {
+    // The offline cache is toJson: a field it drops is lost the first time
+    // the round is read from the phone instead of the server.
+    test('options, the in rule and the category survive the round trip', () {
+      final row = {
+        'id': 'i1',
+        'assignment_id': 'a1',
+        'text_en': 'Towels',
+        'text_ar': 'المناشف',
+        'type': 'choice',
+        'status': 'pending',
+        'photo_paths': <String>[],
+        'options': [
+          {'id': 'o1', 'text_en': 'Full', 'text_ar': 'ممتلئ'},
+          {'id': 'o2', 'text_en': 'Half', 'text_ar': ''},
+        ],
+        'correct': {
+          'in': ['o1', 'o2'],
+        },
+        'category_id': 'cat-1',
+        'category_en': 'Linen',
+        'category_ar': 'المفروشات',
+      };
+      final item = AssignmentItem.fromJson(row);
+      expect(item.options.map((o) => o.id), ['o1', 'o2']);
+      expect(item.options.first.textAr, 'ممتلئ');
+      expect(item.correct, {
+        'in': ['o1', 'o2'],
+      });
+      expect(item.categoryId, 'cat-1');
+
+      final back = AssignmentItem.fromJson(item.toJson());
+      expect(back.toJson(), item.toJson());
+      expect(back.options.last.textEn, 'Half');
+      expect(back.categoryEn, 'Linen');
+      expect(back.categoryAr, 'المفروشات');
+    });
+
+    test('an old row (no options, no category) still reads', () {
+      final item = AssignmentItem.fromJson({
+        'id': 'i1',
+        'assignment_id': 'a1',
+        'photo_paths': <String>[],
+      });
+      expect(item.options, isEmpty);
+      expect(item.categoryId, isNull);
+      expect(AssignmentItem.fromJson(item.toJson()).options, isEmpty);
+    });
+
+    test('malformed options are skipped, not thrown on', () {
+      final item = AssignmentItem.fromJson({
+        'id': 'i1',
+        'assignment_id': 'a1',
+        'photo_paths': <String>[],
+        'options': [
+          'not an object',
+          {'text_en': 'no id'},
+          {'id': 'o1', 'text_en': 'Ok'},
+        ],
+      });
+      expect(item.options.single.id, 'o1');
+      expect(
+        AssignmentItem.fromJson({
+          'id': 'i2',
+          'assignment_id': 'a1',
+          'photo_paths': <String>[],
+          'options': {'id': 'o1'},
+        }).options,
+        isEmpty,
+      );
+    });
+  });
+
+  group('startsCategory', () {
+    test('a heading wherever the category changes, none without one', () {
+      final items = [
+        _item('a'),
+        _item('b', categoryId: 'c1'),
+        _item('c', categoryId: 'c1'),
+        _item('d', categoryId: 'c2'),
+      ];
+      expect(
+        [for (var i = 0; i < items.length; i++) startsCategory(items, i)],
+        [false, true, false, true],
+      );
+    });
+
+    test('an old checklist gets no headings at all', () {
+      final items = [_item('a'), _item('b')];
+      expect(startsCategory(items, 0), isFalse);
+      expect(startsCategory(items, 1), isFalse);
+    });
+
+    test('a categorised first item gets its heading', () {
+      expect(startsCategory([_item('a', categoryId: 'c1')], 0), isTrue);
     });
   });
 }

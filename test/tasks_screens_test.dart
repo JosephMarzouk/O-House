@@ -6,12 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:o_house/data/fixtures.dart';
 import 'package:o_house/data/providers.dart';
 import 'package:o_house/features/assignments/detail_screen.dart';
+import 'package:o_house/features/assignments/history_detail_screen.dart';
 import 'package:o_house/features/assignments/list_screen.dart';
 import 'package:o_house/features/assignments/success_screen.dart';
 import 'package:o_house/l10n/app_localizations.dart';
 import 'package:o_house/models/assignment.dart';
 import 'package:o_house/models/assignment_item.dart';
 import 'package:o_house/theme.dart';
+import 'package:o_house/widgets/category_header.dart';
 import 'package:o_house/widgets/subtask_tile.dart';
 
 /// These two screens are dense — an ink header with a search field and a tab
@@ -165,6 +167,130 @@ Assignment _followUpRound() {
       item('f1-d', 'Notes for the supervisor', 'ملاحظات للمشرف', type: 'text'),
     ],
   );
+}
+
+/// A round with the build-5 shapes: a `choice` question (options, an `in`
+/// rule) and category headings, after one uncategorised item as the server
+/// orders them. Built here for the same reason as [_followUpRound].
+Assignment _choiceRound() {
+  const towels = [
+    ChoiceOption(id: 'o1', textEn: 'Full', textAr: 'ممتلئ'),
+    ChoiceOption(id: 'o2', textEn: 'Half', textAr: 'نصف'),
+    ChoiceOption(id: 'o3', textEn: 'Empty', textAr: 'فارغ'),
+  ];
+  const floor = [
+    ChoiceOption(id: 'o4', textEn: 'Clean', textAr: 'نظيفة'),
+    ChoiceOption(id: 'o5', textEn: 'Dirty', textAr: 'متسخة'),
+  ];
+  AssignmentItem item(
+    String id,
+    String en,
+    String ar, {
+    String type = 'yesno',
+    String status = 'pending',
+    String? answer,
+    Map<String, dynamic>? correct,
+    List<ChoiceOption> options = const [],
+    String? cat,
+    String? catEn,
+    String? catAr,
+  }) => AssignmentItem(
+    id: id,
+    assignmentId: 'c1',
+    textEn: en,
+    textAr: ar,
+    type: type,
+    critical: false,
+    requiresPhoto: false,
+    sortOrder: 0,
+    status: status,
+    doneAt: null,
+    note: null,
+    rejectNote: null,
+    photoPaths: const [],
+    answer: answer,
+    correct: correct,
+    flaggedAnswer: status == 'follow_up' ? answer : null,
+    options: options,
+    categoryId: cat,
+    categoryEn: catEn,
+    categoryAr: catAr,
+  );
+
+  final today = DateTime.now();
+  return Assignment(
+    id: 'c1',
+    assigneeId: 'u1',
+    assigneeName: 'Joseph Marzouk',
+    titleEn: 'Locker room',
+    titleAr: 'غرفة الملابس',
+    siteNameEn: 'Locker room',
+    siteNameAr: 'غرفة الملابس',
+    roundTitleEn: null,
+    roundTitleAr: null,
+    scheduledDate: today,
+    windowStart: null,
+    windowEnd: null,
+    status: 'follow_up',
+    effectiveStatus: 'follow_up',
+    wasExtended: false,
+    extensionNote: null,
+    submittedAt: today,
+    completedAt: today,
+    lateSync: false,
+    signatureUrl: null,
+    reviewNote: null,
+    items: [
+      item('c1-a', 'Front door locked', 'الباب الأمامي مقفل'),
+      item(
+        'c1-b',
+        'Towels',
+        'المناشف',
+        type: 'choice',
+        options: towels,
+        correct: const {
+          'in': ['o1', 'o2'],
+        },
+        cat: 'cat-1',
+        catEn: 'Linen',
+        catAr: 'المفروشات',
+      ),
+      item(
+        'c1-c',
+        'Sheets changed',
+        'تم تغيير الملاءات',
+        cat: 'cat-1',
+        catEn: 'Linen',
+        catAr: 'المفروشات',
+      ),
+      item(
+        'c1-d',
+        'Floor',
+        'الأرضية',
+        type: 'choice',
+        status: 'follow_up',
+        answer: 'o5',
+        options: floor,
+        correct: const {
+          'in': ['o4'],
+        },
+        cat: 'cat-2',
+        catEn: 'Floors',
+        catAr: 'الأرضيات',
+      ),
+    ],
+  );
+}
+
+/// Scrolls the checklist until [finder] is built and on screen: the list
+/// builds lazily, and a stack of options pushes the last place below the fold.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -536,6 +662,123 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('ROUND f1'), findsOneWidget);
+    });
+  });
+
+  group('a choice question and category headings', () {
+    Widget detail() => const TaskDetailScreen(assignmentId: 'c1');
+
+    testWidgets('a choice item lists its options and stages the picked id', (
+      tester,
+    ) async {
+      await _pump(tester, detail(), assignments: [_choiceRound()]);
+
+      for (final label in ['Full', 'Half', 'Empty']) {
+        expect(
+          find.descendant(of: _tile('Towels'), matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+      // Only the flagged floor counts as not done; nothing answered yet.
+      expect(find.text('0/4 done'), findsOneWidget);
+
+      await _answer(tester, 'Towels', 'Half');
+      expect(tester.widget<SubtaskTile>(_tile('Towels')).staged, 'o2');
+      expect(find.text('1/4 done'), findsOneWidget);
+
+      // Another option replaces it: one pick only.
+      await _answer(tester, 'Towels', 'Empty');
+      expect(tester.widget<SubtaskTile>(_tile('Towels')).staged, 'o3');
+      expect(find.text('1/4 done'), findsOneWidget);
+
+      // Tapping the picked one again clears it.
+      await _answer(tester, 'Towels', 'Empty');
+      expect(tester.widget<SubtaskTile>(_tile('Towels')).staged, isNull);
+      expect(find.text('0/4 done'), findsOneWidget);
+    });
+
+    testWidgets('re-answering a flagged choice opens the resubmit', (
+      tester,
+    ) async {
+      await _pump(tester, detail(), assignments: [_choiceRound()]);
+      expect(_submit(tester).onPressed, isNull);
+
+      await _scrollTo(tester, find.text('Clean'));
+      await _answer(tester, 'Floor', 'Clean');
+
+      expect(tester.widget<SubtaskTile>(_tile('Floor')).staged, 'o4');
+      expect(_submit(tester).onPressed, isNotNull);
+    });
+
+    testWidgets('a flagged choice names the labels, not the ids', (
+      tester,
+    ) async {
+      await _pump(tester, detail(), assignments: [_choiceRound()]);
+      await _scrollTo(tester, find.text('Floor'));
+
+      expect(
+        find.text('Needs follow-up · you answered Dirty · expected Clean'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('headings show where the category changes, once each', (
+      tester,
+    ) async {
+      await _pump(tester, detail(), assignments: [_choiceRound()]);
+
+      expect(find.text('LINEN'), findsOneWidget);
+      // The uncategorised first item has none above it: the first heading
+      // comes after it, right above Towels.
+      final front = tester.getTopLeft(find.text('Front door locked')).dy;
+      final linen = tester.getTopLeft(find.text('LINEN')).dy;
+      final towels = tester.getTopLeft(find.text('Towels')).dy;
+      expect(front < linen && linen < towels, isTrue);
+      await _scrollTo(tester, find.text('FLOORS'));
+      expect(find.text('FLOORS'), findsOneWidget);
+    });
+
+    testWidgets('an old checklist shows no headings at all', (tester) async {
+      await _pump(tester, const TaskDetailScreen(assignmentId: 'demo-1'));
+
+      expect(find.byType(CategoryHeader), findsNothing);
+    });
+
+    testWidgets('lays out in Arabic without overflowing', (tester) async {
+      await _pump(
+        tester,
+        detail(),
+        assignments: [_choiceRound()],
+        locale: 'ar',
+      );
+
+      expect(find.text('المفروشات'), findsOneWidget);
+      expect(find.text('نصف'), findsOneWidget);
+      await _scrollTo(tester, find.text('الأرضية'));
+      expect(find.text('الأرضيات'), findsOneWidget);
+      expect(
+        find.text('بحاجة إلى متابعة · إجابتك: متسخة · المتوقع: نظيفة'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the submitted round shows the headings and the label', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const HistoryDetailScreen(assignmentId: 'c1'),
+        assignments: [_choiceRound()],
+      );
+
+      expect(find.text('LINEN'), findsOneWidget);
+      expect(find.text('FLOORS'), findsOneWidget);
+      // One per category, none for the uncategorised first item, and Sheets
+      // (Linen again) gets no second one.
+      expect(find.byType(CategoryHeader), findsNWidgets(2));
+      // The flagged answer as its option's label, not as 'o5'.
+      expect(find.text('Dirty'), findsOneWidget);
+      expect(find.text('o5'), findsNothing);
     });
   });
 }
