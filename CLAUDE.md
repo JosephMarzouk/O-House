@@ -73,7 +73,10 @@ every screen, the answers / follow-up / zone-round work, Step 3, the tenant meth
 Policies and the default flavor). **12 Nov:** `qa/pre-deploy` is one commit ahead of `main`
 (`020b85f`, the "opens at" time gate, version `1.0.0+4`, build 4 built here and installed on the
 OPPO); fast-forward `main` to it when the pilot is happy. Build 3 (8 Nov) was the first built on
-this machine — note the new debug key, root `CLAUDE.md` → "Running locally".
+this machine — note the new debug key, root `CLAUDE.md` → "Running locally". **22 Nov:** `main`
+(pushed) is `91c611d`: build 4 plus choice questions, category headings and the signature-time fix,
+version `1.0.0+5` (see the phase table). Build 5 has been tried on the OPPO (release, Railway API) but
+is **not handed out**: no APKs in `../pilot-apk/` yet and `app_release.min_build` is still 4 or lower.
 
 Refactored away in `8f4202a`, do not resurrect:
 `lib/features/assignments/item_sheet.dart` → folded into `subtask_tile.dart`;
@@ -96,6 +99,7 @@ Refactored away in `8f4202a`, do not resurrect:
 | — | Not open before its time (12 Nov) | **Done (code), build 4 (1.0.0+4) has it, installed on the OPPO; not yet tried there.** A checklist opens **5 minutes before its window** (`kOpenEarly` in `models/assignment.dart`), judged on the **server-corrected clock** (`serverClockProvider` = phone time + `AssignmentsRepo.serverOffset()`, the offset each `GET /assignments` stores), so a phone set ahead can't open it early. The time is `assignments_v.opens_at` (`scheduled_date + window_start`, Cairo; the first day of a multi-day task); no `opens_at` (an older API, no window) = no gate. `isNotOpenAt(now)` holds only for `pending` / `in_progress`: sent-back and finished checklists are never held back. Before then the detail screen shows only "Opens at 09:55" (`_NotOpenGate`, ahead of the zone gate, so no location is asked for) and a one-shot timer turns it into the checklist when due; `_submit` re-checks. The task card shows the same badge (`opensAtText` in `l10n/localized_text.dart`; "Opens Fri 13 Nov at 09:55" on a later day); the group screen's Scan button shows only for a locked place whose time has come. **A QR scan opens nothing early:** `matchQr` takes `now` and answers `QrVerdict.notOpenYet` (with the place that opens first) when none of the sticker's checklists is open, and the scanner then queues no `scan` op, so the server never records or claims it early. **The same place in several periods** (allowed since 12 Nov) shares one `qr_hash`: the scan opens the period whose time has come. App-only, like QR (Q10) |
 | — | Pre-deploy fixes (18 Oct, `qa/05-review-findings.md`) | **F-08:** a release build defaults to `ENVIRONMENT=prod` = the Railway API (`prodApiUrl`) and refuses plain http. **F-11 force update** (`lib/app_release.dart`): every call sends `X-App-Version` (the versionCode, from `MainActivity`'s `o_house/app` channel); a 426 `UPGRADE_REQUIRED` (below the club's `app_release.min_build`) routes to `/update` (`features/update_screen.dart`, opens `update_url`), and queued work waits. **F-12:** the outbox parks 400/403/404/409 at once with the server's code and anything else after 24 failed tries (`STILL_FAILING`); no response, 401 and 426 don't count. **F-13:** `CAMERA` declared; a refused camera shows why with Open settings, any other camera error says so. **B10:** a capture lost when Android kills the app comes back on its own round. **B20:** the signature pad fits short phones. **FIELD-08:** a round that isn't on the phone says so (`widgets/round_gone.dart`), never an endless spinner |
 | — | Video at most 1 MB (19 Oct) | Business rule. `lib/video_shrink.dart` + `MainActivity.compressVideo` (Media3 Transformer 1.9.2, the version `video_player` already pulls in): 480 p on the short side, H.264 at 330 kbps, AAC 48 kbps, **only the first 20 s kept** (a camera that ignores the 20 s limit doesn't cost the cleaner the clip); a second try at 230 kbps if the encoder overshoots, else "couldn't be prepared" and nothing is queued. `CompactMp4Muxer` writes the index at the end: Media3's own writer reserves 400 KB per file, which made 18–19 s clips fail. Checked on the OPPO against Railway: 18 s → 0.85 MB, 30 s → 20.0 s / 0.92 MB, both play in the portal. Build 2 (`1.0.0+2`). The API refuses a bigger clip (`FILE_TOO_LARGE`) |
+| — | Multiple choice, categories, signature time (19 Nov) | **Done (code), build 5 (`1.0.0+5`) built here and tried on the OPPO, dev and release (Railway API).** **Choice questions** (`type == 'choice'`): `assignment_items.options` (`[{id, text_en, text_ar}]`) parse into `ChoiceOption`s (`AssignmentItem.options`, kept in `toJson`: the offline cache is that map). `subtask_tile.dart` shows the options as a vertical list of buttons (one pick, tap the picked one again to clear); the **answer sent is the option id**, so the outbox, drafts and the answer endpoint are unchanged. `correct = {"in": [ids]}` is judged server-side (`answer_ok`), a pick outside it goes to `follow_up`; `formatAnswer` / `formatCorrect` take the item's `options` and read ids as labels (history, the flag note "Your answer: … · Expected: …"). `normalizeAnswer` leaves an id alone. **Category headings** (`category_id/en/ar` on the item, snapshots the server copied from the place): the checklist and the submitted round start a `CategoryHeader` (`widgets/category_header.dart`, `startsCategory`) wherever the category id changes; items arrive in sort order, uncategorised first, so nothing is regrouped here; no category = no heading, so old checklists look the same. Progress and the submit gate count items, not groups. **Signature time:** the submitted view and the success message called `DateTime.parse`'s UTC value without `toLocal()`, so 18:46 in Cairo read 16:46 (since 21 Sep); fixed (`91c611d`) and test-covered. **Rollout:** a build before 5 shows a `choice` item as Yes/No (the `_` fallback in `_answerControl`), so hand build 5 out and raise `min_build` before an admin makes a choice question; headings degrade to a flat list. Checked on the phone: an acceptable and an unacceptable pick, tap-again clears, headings and option labels on the checklist and the submitted view, an offline submit (saved, force-close, still there with headings and options, sent on reconnect), a multi-place task with a category unticked, a push opening the checklist |
 
 ### Known issues
 
@@ -270,7 +274,7 @@ Providers: `localDbProvider`, `assignmentsRepoProvider`, `syncServiceProvider`,
 | File | Purpose |
 |---|---|
 | `lib/models/assignment.dart` | Mirrors `assignments_v`. `doneCount`, `canSubmit`, `isReadOnly`, `isTerminal`, `isToday`, `isOnDay` (start to `endDate`), `roundTitleEn/Ar`; `assigneeId` (the owner) is null until someone claims it |
-| `lib/models/assignment_item.dart` | Mirrors `assignment_items`. `isSatisfied`, `isFollowUp`, `answer`, `correct`, `flaggedAnswer/At` |
+| `lib/models/assignment_item.dart` | Mirrors `assignment_items`. `isSatisfied`, `isFollowUp`, `answer`, `correct`, `flaggedAnswer/At`; `options` (`ChoiceOption`: id, textEn, textAr, for `choice` items); `categoryId/En/Ar` (the place's category, copied when the checklist was made). Every field must be in `toJson` too: the offline cache stores that map |
 | `lib/models/profile.dart` | Mirrors `profiles`, plus the role's name in both languages from `/me`'s `access` |
 | `lib/models/club_zone.dart` | `ClubZone` (lat, lng, radius) and `ClubZoneState`: `ZoneUnknown` (never synced: blocks), `NoZone`, `HasZone`; pure `clubZoneState()` |
 
@@ -305,7 +309,10 @@ Providers: `localDbProvider`, `assignmentsRepoProvider`, `syncServiceProvider`,
 `task_card.dart` (round-title kicker) · `task_progress_bar.dart` (owns
 done/total arithmetic; `fillFor(status)`) · `subtask_tile.dart` (the answer
 control per item type — Yes/No or Pass/Fail pair, number field forced LTR,
-text field — and the follow-up note; the tile body no longer toggles) ·
+text field, and for `choice` a vertical list of option buttons built from the
+item's `options` — and the follow-up note; the tile body no longer toggles) ·
+`category_header.dart` (`CategoryHeader`, and the pure `startsCategory(items, i)`:
+true where an item opens a new category; none for an item without one) ·
 `photo_thumb.dart` (a queued file from disk, a stored path through the signed
 link `GET /assignments/:id` returns; a clip shows as a play tile) ·
 `evidence_video.dart` (`isVideoPath`, `VideoTile`, full-screen player with
@@ -320,8 +327,11 @@ phone: a message and Back to tasks).
 run `flutter gen-l10n`. `localized_text.dart` is hand-written:
 `pickLocalized()` (EN/AR column pair with fallback), `formatWindow()`,
 `assignmentSubtitle()` (round title first), `formatAnswer()` (yes/no and
-pass/fail keywords → localized words), `formatCorrect()` (a `correct` rule as
-the expected answer: "Yes", "1–3", "≥ 1"; words in Arabic).
+pass/fail keywords → localized words; a choice item's answer is an option id,
+so pass the item's `options` and it reads as that option's label), `formatCorrect()`
+(a `correct` rule as the expected answer: "Yes", "1–3", "≥ 1"; words in Arabic; an
+`{in: [ids]}` rule reads as the acceptable labels, "A / B"), `optionLabel()` (an
+option in the reader's language, the other one when empty, the bare id when both are).
 
 ---
 
@@ -451,12 +461,12 @@ Source: `.design-preview-tmp/_ds/broadsheet-*/styles.css` and
 
 ---
 
-## 7. Tests (`test/`, 206 tests passing on 12 Nov)
+## 7. Tests (`test/`, 224 tests passing on 19 Nov)
 
 | File | Covers |
 |---|---|
-| `tasks_logic_test.dart` | Pure logic: `tabFor` (asserted as a *total* partition — a bug there hides work rather than erroring; `follow_up` → Today whatever its date), `matchesQuery`, `normalizeAnswer` (Arabic-Indic digits, `٫`, `,`), answer-based staging, `canSubmitStaged` incl. the follow-up resubmit gate, `itemPhotos` |
-| `outbox_test.dart` | The refusal contract as the phone reads it (`classifyResponse`), the 401 refresh-and-retry, and SyncService against fakes: per-round order, a 503 stops one round, no response stops all, parking + Retry, evidence deleted only after a 2xx, MISSING_FILE, user scoping, the rerun flag, refresh after a send; `backoff`, `applyLocal`, `isoWithOffset`, `RoundDraft`, `syntheticEmailToPhone` |
+| `tasks_logic_test.dart` | Pure logic: `tabFor` (asserted as a *total* partition — a bug there hides work rather than erroring; `follow_up` → Today whatever its date), `matchesQuery`, `normalizeAnswer` (Arabic-Indic digits, `٫`, `,`), answer-based staging, `canSubmitStaged` incl. the follow-up resubmit gate, `itemPhotos`. Since 19 Nov: `normalizeAnswer` leaves a choice id alone (it is only trimmed, never digit-folded), a picked option counts as staged, `startsCategory` (a heading where the category changes, none for an uncategorised item) |
+| `outbox_test.dart` | The refusal contract as the phone reads it (`classifyResponse`), the 401 refresh-and-retry, and SyncService against fakes: per-round order, a 503 stops one round, no response stops all, parking + Retry, evidence deleted only after a 2xx, MISSING_FILE, user scoping, the rerun flag, refresh after a send; `backoff`, `applyLocal`, `isoWithOffset`, `RoundDraft`, `syntheticEmailToPhone`; since 19 Nov an `answer` op carrying a choice option id, and the model's `toJson` / `fromJson` round trip with `options` and the category fields (the offline cache) |
 | `submit_sync_test.dart` | The signature flow: queue then drain, success built on the re-read, a refused round reports why and goes Home instead of claiming success, the supervisor note travels with the submit, an empty pad does nothing |
 | `club_pages_test.dart` | Profile's About / Policies: the admin's text in the reader's language, the other language when one is empty, the built-in line when nothing is written |
 | `push_test.dart` | `routeFor`: where a tapped push opens (a round, Tasks, Home, nothing for malformed data); the device token goes up with PUT and comes back with an encoded DELETE |
@@ -466,7 +476,7 @@ Source: `.design-preview-tmp/_ds/broadsheet-*/styles.css` and
 | `tenant_test.dart` | `resolveTenant` fails fast (missing, unknown, mismatched `TENANT_NAME`), every tenant config is complete and its logo file exists, every tenant's brand contrasts (cyanDark on paper ≥ 4.5, paper on ink ≥ 4.5, onAccent on accent ≥ 3), the API client sends the tenant's club, OWEST's palette colours |
 | `app_header_test.dart` | Header height/logo consistency across every screen in both locales; submission flow; signature button and pad sizing |
 | `home_screen_test.dart` | Stat counts, today-filter, Next up ordering, ink hand-off cases, pull-to-refresh |
-| `tasks_screens_test.dart` | Both dense screens pumped at real phone width in EN *and* AR — a widget test fails on RenderFlex overflow, which is the cheap way to keep Arabic honest. Also a `follow_up` round built in-test (the fixtures stay untouched): the flag note, Yes/No and number inputs (Arabic digits), the resubmit gate, LTR number field under RTL, and the success screen's follow-up face |
+| `tasks_screens_test.dart` | Both dense screens pumped at real phone width in EN *and* AR — a widget test fails on RenderFlex overflow, which is the cheap way to keep Arabic honest. Also a `follow_up` round built in-test (the fixtures stay untouched): the flag note, Yes/No and number inputs (Arabic digits), the resubmit gate, LTR number field under RTL, and the success screen's follow-up face. Since 19 Nov: a choice round built in-test (options render and stage the id, tap-again clears, headings once per category and none for uncategorised items, the submitted view shows headings and labels, no overflow in Arabic), and **the signature time shown in the phone's time, not UTC** (a UTC `submitted_at` through `Assignment.fromJson`; it fails without `toLocal()` on any machine away from UTC) |
 | `login_screen_test.dart` | Empty-field guard, password reveal, LTR phone row under RTL |
 | `theme_test.dart` | Theme invariants |
 | `camera_permission_test.dart` | F-13: `CAMERA` in the manifest, a refused camera explains why (EN/AR) with Open settings, other errors say so, a cancel is silent; B10's pending-capture record |
