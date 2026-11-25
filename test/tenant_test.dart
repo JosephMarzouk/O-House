@@ -70,22 +70,45 @@ void main() {
   });
 
   group('F-08 / MOB-04: which API a build talks to', () {
-    test('a release build with no defines uses the deployed API over https', () {
-      expect(resolveApiUrl(environment: 'prod', override: '', release: true), prodApiUrl);
-      expect(prodApiUrl, startsWith('https://'));
+    const clubApi = 'https://api.club.example.test';
+
+    test("a release build with no defines uses its club's deployed API", () {
+      expect(resolveApiUrl(environment: 'prod', override: '', release: true, prodUrl: clubApi), clubApi);
+    });
+
+    test('every club has its own https API address (one Railway per club)', () {
+      for (final t in Tenant.values) {
+        final url = tenantConfigs[t]!.apiUrl;
+        expect(url, startsWith('https://'), reason: '${t.name} apiUrl');
+        expect(Uri.parse(url).host, isNotEmpty, reason: '${t.name} apiUrl');
+        expect(resolveApiUrl(environment: 'prod', override: '', release: true, prodUrl: url), url,
+            reason: '${t.name} release build');
+      }
     });
 
     test('a debug build defaults to this computer', () {
-      expect(resolveApiUrl(environment: 'dev', override: '', release: false), 'http://127.0.0.1:4000');
+      expect(resolveApiUrl(environment: 'dev', override: '', release: false, prodUrl: clubApi),
+          'http://127.0.0.1:4000');
     });
 
-    test('a release build refuses plain http, from either source', () {
-      expect(() => resolveApiUrl(environment: 'dev', override: '', release: true), throwsStateError);
-      expect(() => resolveApiUrl(environment: 'prod', override: 'http://10.0.0.2:4000', release: true), throwsStateError);
+    test('a release build refuses plain http, from any source', () {
+      expect(() => resolveApiUrl(environment: 'dev', override: '', release: true, prodUrl: clubApi),
+          throwsStateError);
+      expect(
+          () => resolveApiUrl(
+              environment: 'prod', override: 'http://10.0.0.2:4000', release: true, prodUrl: clubApi),
+          throwsStateError);
+      expect(
+          () => resolveApiUrl(
+              environment: 'prod', override: '', release: true, prodUrl: 'http://api.club.example.test'),
+          throwsStateError);
     });
 
     test('API_URL overrides the environment', () {
-      expect(resolveApiUrl(environment: 'prod', override: 'https://api.example.test', release: true), 'https://api.example.test');
+      expect(
+          resolveApiUrl(
+              environment: 'prod', override: 'https://api.example.test', release: true, prodUrl: clubApi),
+          'https://api.example.test');
     });
   });
 }

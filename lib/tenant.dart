@@ -30,10 +30,17 @@ class TenantConfig {
     required this.accentTint,
     required this.onAccent,
     required this.logo,
+    required this.apiUrl,
   });
 
   /// The API registry key, sent as `X-Club` on every call.
   final String clubSlug;
+
+  /// This club's deployed API (https), the one a release build talks to.
+  /// Each club runs its own Railway project with its own API (decided
+  /// 19 Oct: one Railway per club), so this is per club, not one URL for all.
+  /// Set it to the club's API domain once its Railway project exists.
+  final String apiUrl;
   final String appNameEn;
   final String appNameAr;
   final String clubNameEn;
@@ -66,6 +73,13 @@ class TenantConfig {
       languageCode == 'ar' ? clubNameAr : clubNameEn;
 }
 
+/// The Railway test project's API, which serves all three clubs during the
+/// pilot (from 20 Oct 2026; RYZE and KODE through CLUB_ALIASES on O House's
+/// database).
+/// ponytail: every club points here until its own Railway project is up; then
+/// replace that club's `apiUrl` with its own domain and build its app again.
+const pilotApiUrl = 'https://o-house-api-production.up.railway.app';
+
 const tenantConfigs = {
   Tenant.owest: TenantConfig(
     clubSlug: 'ohouse',
@@ -79,6 +93,7 @@ const tenantConfigs = {
     accentTint: Color(0xFFE5F4F5),
     onAccent: Color(0xFFFFFFFF),
     logo: 'assets/tenants/owest/owest.png',
+    apiUrl: pilotApiUrl, // TODO(club railway): O West's own API domain
   ),
   // TODO(club names): the clubs' official EN/AR names are still to confirm.
   Tenant.ryze: TenantConfig(
@@ -93,6 +108,7 @@ const tenantConfigs = {
     accentTint: Color(0xFFF9F6ED),
     onAccent: Color(0xFF032F39),
     logo: 'assets/tenants/ryze/ryze.png',
+    apiUrl: pilotApiUrl, // TODO(club railway): RYZE's own API domain
   ),
   Tenant.kode: TenantConfig(
     clubSlug: 'kode',
@@ -106,6 +122,7 @@ const tenantConfigs = {
     accentTint: Color(0xFFFDEBE1),
     onAccent: Color(0xFFFFFFFF),
     logo: 'assets/tenants/kode/kode.png',
+    apiUrl: pilotApiUrl, // TODO(club railway): KODE's own API domain
   ),
 };
 
@@ -141,31 +158,31 @@ TenantConfig get tenant => tenantConfigs[currentTenant]!;
 /// this computer (F-08); debug builds still default to dev.
 const environment = String.fromEnvironment('ENVIRONMENT', defaultValue: kReleaseMode ? 'prod' : 'dev');
 
-/// The deployed API. One API serves every club (X-Club picks the club;
-/// PLAN.md "Multi-club"), so this is one URL, not one per tenant.
-/// ponytail: the Railway test project's address, used for the 2-week pilot
-/// (from 20 Oct 2026); change it here when production gets its own domain.
-const prodApiUrl = 'https://o-house-api-production.up.railway.app';
-
 /// ENVIRONMENT=dev → the API on this computer, reached over USB: run
 /// `adb reverse tcp:4000 tcp:4000` once per connection (a phone or the
-/// emulator alike; tool/run_dev.ps1 does it). prod → the deployed API.
-/// API_URL overrides either.
+/// emulator alike; tool/run_dev.ps1 does it). prod → this club's deployed
+/// API ([TenantConfig.apiUrl]). API_URL overrides either.
 String get apiBaseUrl => resolveApiUrl(
       environment: environment,
       override: const String.fromEnvironment('API_URL'),
       release: kReleaseMode,
+      prodUrl: tenant.apiUrl,
     );
 
 /// Pure, so the rules are tested without a release build. A release build
 /// talks HTTPS only: staff passwords and tokens never go out in clear.
 @visibleForTesting
-String resolveApiUrl({required String environment, required String override, required bool release}) {
+String resolveApiUrl({
+  required String environment,
+  required String override,
+  required bool release,
+  required String prodUrl,
+}) {
   final url = override.isNotEmpty
       ? override
       : switch (environment) {
           'dev' => 'http://127.0.0.1:4000',
-          'prod' => prodApiUrl,
+          'prod' => prodUrl,
           _ => throw StateError('ENVIRONMENT must be dev or prod, not "$environment".'),
         };
   if (release && !url.startsWith('https://')) {
