@@ -441,6 +441,51 @@ void main() {
       expect(find.text('3/7 done'), findsOneWidget);
     });
 
+    testWidgets('a comment opens once the question is answered (26 Nov)', (
+      tester,
+    ) async {
+      await _pump(tester, detail('demo-1'));
+      Finder addComment() => find.descendant(of: _tile('Towel station'), matching: find.text('Add comment'));
+
+      // No answer yet: no comment, since it is sent with the answer.
+      expect(addComment(), findsNothing);
+
+      await _answer(tester, 'Towel station', 'No');
+      expect(addComment(), findsOneWidget);
+
+      await tester.ensureVisible(addComment());
+      await tester.pumpAndSettle();
+      await tester.tap(addComment());
+      await tester.pumpAndSettle();
+      final field = find.descendant(of: _tile('Towel station'), matching: find.byType(TextField));
+      expect(field, findsOneWidget);
+      await tester.enterText(field, 'Two towels missing');
+      await tester.pumpAndSettle();
+      expect(find.text('Two towels missing'), findsOneWidget);
+      // At most 500 characters.
+      expect(tester.widget<TextField>(field).maxLength, 500);
+
+      // Clearing the answer hides the comment again (it can't travel alone).
+      await _answer(tester, 'Towel station', 'No');
+      expect(field, findsNothing);
+    });
+
+    testWidgets('the comment box lays out in Arabic without overflowing', (tester) async {
+      await _pump(tester, detail('demo-1'), locale: 'ar');
+      final no = find.descendant(of: _tile('محطة المناشف'), matching: find.text('لا'));
+      await tester.ensureVisible(no);
+      await tester.pumpAndSettle();
+      await tester.tap(no);
+      await tester.pumpAndSettle();
+      final add = find.text('أضف تعليقًا');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('تعليق'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('tapping the place itself no longer answers it', (
       tester,
     ) async {
@@ -531,10 +576,14 @@ void main() {
 
     testWidgets('a number typed in Arabic digits is an answer', (tester) async {
       await _pump(tester, detail(), assignments: [_followUpRound()]);
-      final field = find.descendant(
-        of: _tile('Chlorine level'),
-        matching: find.byType(TextField),
-      );
+      // .first: the answer field. A flagged question opens its comment field
+      // by itself once answered (26 Nov), the second TextField on the tile.
+      final field = find
+          .descendant(
+            of: _tile('Chlorine level'),
+            matching: find.byType(TextField),
+          )
+          .first;
 
       await tester.enterText(field, '٢٫٥');
       await tester.pumpAndSettle();

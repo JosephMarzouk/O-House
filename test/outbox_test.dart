@@ -81,6 +81,24 @@ class _MemDb implements LocalDb {
     rows[i] = _copy(rows[i], clear: true);
   }
 
+  /// What queueRound wrote, in order (the comment tests).
+  final enqueued = <OutboxOp>[];
+
+  @override
+  Future<void> enqueue({
+    required String id,
+    required String userId,
+    required String assignmentId,
+    required String op,
+    required Map<String, dynamic> payload,
+  }) async {
+    add(id, assignmentId, op, user: userId, payload: payload);
+    enqueued.add(rows.last);
+  }
+
+  @override
+  Future<void> deleteDraft(String userId, String assignmentId) async {}
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -539,6 +557,144 @@ void main() {
     expect(back.answers, {'i1': 'yes', 'i2': 'opt-7'});
     expect(back.photos, {'i1': ['p1', 'p2']});
     expect(RoundDraft.fromJson(null).isEmpty, isTrue);
+  });
+
+  group('question comments (26 Nov)', () {
+    AssignmentsRepo repo(_MemDb db) => AssignmentsRepo(
+      db: db,
+      api: _FakeApi((_) {}),
+      userId: 'u1',
+      evidence: () async => evidence,
+    );
+
+    test('a comment goes with its answer, never on its own', () async {
+      final db = _MemDb();
+      await repo(db).queueRound(
+        'A',
+        RoundDraft(
+          answers: {'i1': 'yes', 'i2': 'no'},
+          // i3 has a comment but no answer: sent alone it would re-judge the
+          // item and flag a correct one, so it must not be queued.
+          notes: {'i1': 'Tap leaking', 'i3': 'orphan'},
+        ),
+      );
+      expect(db.enqueued.map((o) => o.op), ['answer', 'answer']);
+      expect(db.enqueued.map((o) => o.payload), [
+        {'itemId': 'i1', 'answer': 'yes', 'note': 'Tap leaking'},
+        {'itemId': 'i2', 'answer': 'no'}, // no comment, no key: the server keeps its own
+      ]);
+    });
+
+    test('a blank comment is sent, so a saved one is cleared', () async {
+      final db = _MemDb();
+      await repo(db).queueRound('A', RoundDraft(answers: {'i1': 'yes'}, notes: {'i1': ''}));
+      expect(db.enqueued.single.payload, {'itemId': 'i1', 'answer': 'yes', 'note': ''});
+    });
+
+    OutboxOp answerOp(Map<String, dynamic> payload) => OutboxOp(
+      seq: 1,
+      id: 'x',
+      userId: 'u1',
+      assignmentId: 'A',
+      op: 'answer',
+      payload: payload,
+      attempts: 0,
+      parkedCode: null,
+      parkedMessage: null,
+    );
+    Assignment cached({String? note}) => Assignment.fromJson({
+      'id': 'A',
+      'inspector_id': 'u1',
+      'status': 'in_progress',
+      'effective_status': 'in_progress',
+      'items': [
+        {'id': 'i1', 'assignment_id': 'A', 'status': 'rejected', 'note': note, 'photo_paths': <String>[]},
+      ],
+    });
+    final now = DateTime.utc(2026, 11, 26, 12);
+
+    test('a queued comment shows offline; blank clears it; none keeps the saved one', () {
+      final shown = applyLocal(
+        cached(note: 'old'),
+        [answerOp({'itemId': 'i1', 'answer': 'yes', 'note': ' Tap leaking '})],
+        evidencePath: '/ev',
+        serverNow: now,
+      );
+      expect(shown.items.single.note, 'Tap leaking');
+      final cleared = applyLocal(
+        cached(note: 'old'),
+        [answerOp({'itemId': 'i1', 'answer': 'yes', 'note': ''})],
+        evidencePath: '/ev',
+        serverNow: now,
+      );
+      expect(cleared.items.single.note, isNull);
+      final kept = applyLocal(
+        cached(note: 'old'),
+        [answerOp({'itemId': 'i1', 'answer': 'yes'})],
+        evidencePath: '/ev',
+        serverNow: now,
+      );
+      expect(kept.items.single.note, 'old');
+    });
+
+    test('the draft keeps comments; a draft from build 5 has none', () {
+      final d = RoundDraft(answers: {'i1': 'yes'}, notes: {'i1': 'Tap leaking'});
+      expect(RoundDraft.fromJson(d.toJson()).notes, {'i1': 'Tap leaking'});
+      expect(RoundDraft.fromJson({'answers': {'i1': 'yes'}, 'photos': {}}).notes, isEmpty);
+      expect(RoundDraft(notes: {'i1': 'x'}).isEmpty, isFalse);
+    });
+
+    test('"photo removed after 3 months" survives the offline cache', () {
+      final a = Assignment.fromJson({
+        'id': 'A',
+        'status': 'approved',
+        'effective_status': 'approved',
+        'items': [
+          {'id': 'i1', 'assignment_id': 'A', 'status': 'done', 'photo_paths': <String>[], 'media_purged_at': '2026-11-26T01:00:00Z'},
+        ],
+      });
+      final back = Assignment.fromJson(a.toCacheJson()).items.single;
+      expect(back.mediaPurgedAt, DateTime.utc(2026, 11, 26, 1));
+    });
+  });
+
+  group('portal-only accounts (26 Nov)', () {
+    test('a PLATFORM_DENIED call ends the session and waits like a dead one; queued work is not parked', () async {
+      var ended = 0;
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        club: 'c',
+        token: () => 't',
+        refreshSession: () async => false,
+        onPlatformDenied: () async => ended++,
+        client: MockClient((_) async => http.Response('{"code":"PLATFORM_DENIED","message":"x"}', 403)),
+      );
+      await expectLater(
+        api.post('/assignments/A/items/i/answer', key: 'k'),
+        throwsA(isA<ApiUnavailable>().having((e) => e.status, 'status', 401).having((e) => e.stopsAll, 'stopsAll', true)),
+      );
+      expect(ended, 1);
+    });
+
+    test('any other 403 is untouched', () async {
+      var ended = 0;
+      final api = ApiClient(
+        baseUrl: 'http://api',
+        club: 'c',
+        token: () => 't',
+        refreshSession: () async => false,
+        onPlatformDenied: () async => ended++,
+        client: MockClient((_) async => http.Response('{"code":"NO_ACCESS"}', 403)),
+      );
+      await expectLater(api.get('/me'), throwsA(isA<ApiUnavailable>().having((e) => e.status, 'status', 403)));
+      expect(ended, 0);
+    });
+
+    test('errorCodeOf reads an API error body', () {
+      expect(errorCodeOf('{"code":"PLATFORM_DENIED"}'), platformDeniedCode);
+      expect(errorCodeOf('{"message":"x"}'), isNull);
+      expect(errorCodeOf('not json'), isNull);
+    });
   });
 
   test('a typed phone is remembered in the form the API stores', () {

@@ -626,4 +626,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signatureUseSaved => 'Use my signature';
+
+  @override
+  String get itemComment => 'Comment';
+
+  @override
+  String get addComment => 'Add comment';
+
+  @override
+  String get commentHint => 'Describe the problem, if there is one';
+
+  @override
+  String get mediaPurged => 'Photo removed after 3 months';
+
+  @override
+  String get refusalDeleted => 'Your supervisor deleted this checklist.';
+
+  @override
+  String get refusalNoteTooLong =>
+      'A comment is too long (500 characters at most).';
+
+  @override
+  String get loginPortalOnly =>
+      'This account is for the admin portal only, not the app. Ask your supervisor.';
 }

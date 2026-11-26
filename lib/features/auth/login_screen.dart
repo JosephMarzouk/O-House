@@ -52,6 +52,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _invalidCredentials = false;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Signed out by the API because an admin made this account "portal only"
+    // (26 Nov): say so here, once, rather than look like a random logout.
+    if (_error == null && authService.signedOutReason == SignInFailure.portalOnly) {
+      _error = AppLocalizations.of(context)!.loginPortalOnly;
+      authService.signedOutReason = null;
+    }
+  }
+
+  @override
   void dispose() {
     _phone.dispose();
     _password.dispose();
@@ -88,6 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             SignInFailure.invalid => t.loginError,
             SignInFailure.locked => t.loginLocked,
             SignInFailure.noAccess => t.loginNoAccess,
+            SignInFailure.portalOnly => t.loginPortalOnly,
             SignInFailure.offline => t.loginConnectionError,
           };
           _invalidCredentials = failure == SignInFailure.invalid;

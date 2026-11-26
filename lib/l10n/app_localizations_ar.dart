@@ -629,4 +629,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signatureUseSaved => 'استخدم توقيعي';
+
+  @override
+  String get itemComment => 'تعليق';
+
+  @override
+  String get addComment => 'أضف تعليقًا';
+
+  @override
+  String get commentHint => 'اكتب المشكلة إن وُجدت';
+
+  @override
+  String get mediaPurged => 'حُذفت الصورة بعد ٣ أشهر';
+
+  @override
+  String get refusalDeleted => 'حذف مشرفك هذه المهمة.';
+
+  @override
+  String get refusalNoteTooLong => 'التعليق طويل جدًا (٥٠٠ حرف على الأكثر).';
+
+  @override
+  String get loginPortalOnly =>
+      'هذا الحساب للوحة الإدارة فقط وليس للتطبيق. اسأل مشرفك.';
 }

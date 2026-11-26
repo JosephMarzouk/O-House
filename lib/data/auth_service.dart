@@ -8,8 +8,22 @@ import 'package:http/http.dart' as http;
 import '../app_release.dart';
 import '../tenant.dart';
 
-/// Why a sign-in did not work, as the screen tells it.
-enum SignInFailure { invalid, locked, noAccess, offline }
+/// Why a sign-in did not work, as the screen tells it. [portalOnly]: the
+/// person's Access (set on the portal, 26 Nov) is "portal only".
+enum SignInFailure { invalid, locked, noAccess, portalOnly, offline }
+
+/// The API's code for "this account may not use this platform" (403).
+const platformDeniedCode = 'PLATFORM_DENIED';
+
+/// The `code` of an API error body, or null.
+String? errorCodeOf(String body) {
+  try {
+    final j = jsonDecode(body);
+    return j is Map && j['code'] is String ? j['code'] as String : null;
+  } on FormatException {
+    return null;
+  }
+}
 
 /// Sign-in through the O House API — the app never talks to Supabase.
 ///
@@ -41,6 +55,20 @@ class AuthService extends ChangeNotifier {
   String? get userId => _userId;
   bool get signedIn => _userId != null && _refresh != null;
 
+  /// Why the API ended the session, for the sign-in screen to say:
+  /// [SignInFailure.portalOnly] when an admin set this person's Access to
+  /// "portal only" while they were signed in. Cleared by the next sign-in.
+  SignInFailure? signedOutReason;
+
+  /// The API refused this platform mid-session (PLATFORM_DENIED, at refresh or
+  /// on any call within a minute of the change): end the session here, and
+  /// say why on the sign-in screen. Queued work stays, keyed by the person.
+  Future<void> endForPlatform() async {
+    if (!signedIn) return;
+    signedOutReason = SignInFailure.portalOnly;
+    await _clear();
+  }
+
   /// The phone this person signs in with, when they sign in with one — Profile
   /// shows it. The API never returns phone numbers (admin-only).
   String? get phone => _phone;
@@ -64,6 +92,7 @@ class AuthService extends ChangeNotifier {
     switch (res.statusCode) {
       case 200:
         final phone = login.contains('@') ? null : normalizePhone(login);
+        signedOutReason = null;
         await _save(jsonDecode(res.body) as Map<String, dynamic>, phone: phone);
         return null;
       case 401:
@@ -71,7 +100,7 @@ class AuthService extends ChangeNotifier {
       case 429:
         return SignInFailure.locked;
       case 403:
-        return SignInFailure.noAccess;
+        return errorCodeOf(res.body) == platformDeniedCode ? SignInFailure.portalOnly : SignInFailure.noAccess;
       case 426: // this build is too old: the router shows the Update page
         noteUpgrade(res.body);
         return SignInFailure.offline;
@@ -96,6 +125,11 @@ class AuthService extends ChangeNotifier {
     }
     if (res.statusCode == 401) {
       await _clear();
+      return false;
+    }
+    // Access set to "portal only" (26 Nov): over, and the sign-in screen says why.
+    if (res.statusCode == 403 && errorCodeOf(res.body) == platformDeniedCode) {
+      await endForPlatform();
       return false;
     }
     if (res.statusCode == 426) noteUpgrade(res.body); // still signed in; the Update page shows

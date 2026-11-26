@@ -31,7 +31,23 @@ class SubtaskTile extends StatelessWidget {
     required this.onCamera,
     this.onVideo,
     this.controller,
+    this.commentController,
+    this.commentOpen = false,
+    this.onOpenComment,
+    this.onComment,
   });
+
+  /// The question's comment field (26 Nov), owned by the screen like
+  /// [controller]. Null when no comment can be written here: the tile is
+  /// locked, or the question has no answer yet (a comment is sent with its
+  /// answer, never alone). A locked tile shows the saved comment instead.
+  final TextEditingController? commentController;
+
+  /// The field shows; otherwise an "Add comment" link. Open by itself when
+  /// there is text already, or on a flagged answer (the screen decides).
+  final bool commentOpen;
+  final VoidCallback? onOpenComment;
+  final ValueChanged<String>? onComment;
 
   final AssignmentItem item;
 
@@ -140,6 +156,11 @@ class SubtaskTile extends StatelessWidget {
                     ],
                     const SizedBox(height: 10),
                     _answerControl(context, t),
+                    ..._comment(t),
+                    if (item.mediaPurgedAt != null && photos.isEmpty) ...[
+                      const SizedBox(height: 8),
+                      MediaPurgedNote(label: t.mediaPurged),
+                    ],
                   ],
                 ),
               ),
@@ -169,6 +190,44 @@ class SubtaskTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The comment under the answer: the field, the "Add comment" link, or (on a
+  /// locked tile) the saved comment, read-only.
+  List<Widget> _comment(AppLocalizations t) {
+    final c = commentController;
+    if (c == null) {
+      final saved = item.note?.trim();
+      if (saved == null || saved.isEmpty) return const [];
+      return [const SizedBox(height: 8), CommentNote(label: t.itemComment, text: saved)];
+    }
+    if (!commentOpen) {
+      return [
+        const SizedBox(height: 4),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: onOpenComment,
+            icon: const Icon(Icons.chat_bubble_outline, size: 18),
+            label: Text(t.addComment),
+          ),
+        ),
+      ];
+    }
+    return [
+      const SizedBox(height: 10),
+      TextField(
+        controller: c,
+        onChanged: onComment,
+        maxLength: kMaxComment,
+        minLines: 1,
+        maxLines: 4,
+        keyboardType: TextInputType.multiline,
+        textCapitalization: TextCapitalization.sentences,
+        style: const TextStyle(fontSize: 15, height: 1.35),
+        decoration: InputDecoration(labelText: t.itemComment, hintText: t.commentHint),
+      ),
+    ];
   }
 
   /// What a choice shows as picked is this session's answer, else the one a
@@ -457,6 +516,63 @@ class _FollowUpNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A comment is at most this long (26 Nov; the API and the database check too).
+const kMaxComment = 500;
+
+/// A question's saved comment, read-only: on a submitted checklist and in
+/// History. Its own tinted box so it reads as the staff member's words, not
+/// part of the question (the portal shows it the same way, in amber).
+class CommentNote extends StatelessWidget {
+  const CommentNote({super.key, required this.label, required this.text});
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    // The club's tint, not const: the brand colours come from the tenant.
+    decoration: BoxDecoration(
+      color: AppColors.cyanTint,
+      borderRadius: kRadius,
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.chat_bubble_outline, size: 16, color: AppColors.cyanDark),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            '$label: $text',
+            style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.text),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Where the server deleted a question's photos (over 3 months old, 26 Nov).
+class MediaPurgedNote extends StatelessWidget {
+  const MediaPurgedNote({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Icon(Icons.hide_image_outlined, size: 15, color: Color(0x99201E1D)),
+      const SizedBox(width: 5),
+      Flexible(
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 12, height: 1.3, color: Color(0x99201E1D)),
+        ),
+      ),
+    ],
+  );
 }
 
 class _Check extends StatelessWidget {

@@ -196,5 +196,12 @@
   "groupPlacesLabel": "الأماكن",
   "groupPlacesDone": "الأماكن المنجزة: {done} من {total}",
   "groupLockedCount": "المقفلة: {count}",
-  "signatureUseSaved": "استخدم توقيعي"
+  "signatureUseSaved": "استخدم توقيعي",
+  "itemComment": "تعليق",
+  "addComment": "أضف تعليقًا",
+  "commentHint": "اكتب المشكلة إن وُجدت",
+  "mediaPurged": "حُذفت الصورة بعد ٣ أشهر",
+  "refusalDeleted": "حذف مشرفك هذه المهمة.",
+  "refusalNoteTooLong": "التعليق طويل جدًا (٥٠٠ حرف على الأكثر).",
+  "loginPortalOnly": "هذا الحساب للوحة الإدارة فقط وليس للتطبيق. اسأل مشرفك."
 }

@@ -16,6 +16,7 @@ import '../../widgets/evidence_video.dart';
 import '../../widgets/photo_thumb.dart';
 import '../../widgets/round_gone.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/subtask_tile.dart' show CommentNote, MediaPurgedNote;
 
 /// §6, screen 10 — artboard 1i. What was submitted, exactly as it was sent:
 /// no checkboxes, no camera, no submit bar, nothing tappable in the body but
@@ -183,6 +184,15 @@ class _ItemRow extends StatelessWidget {
                           : const Color(0x99201E1D), // text @ 60%
                     ),
                   ),
+                ],
+                // The comment sent with the answer, read-only (26 Nov).
+                if (item.note?.trim().isNotEmpty ?? false) ...[
+                  const SizedBox(height: 6),
+                  CommentNote(label: t.itemComment, text: item.note!.trim()),
+                ],
+                if (item.mediaPurgedAt != null && item.photoPaths.isEmpty) ...[
+                  const SizedBox(height: 6),
+                  MediaPurgedNote(label: t.mediaPurged),
                 ],
               ],
             ),

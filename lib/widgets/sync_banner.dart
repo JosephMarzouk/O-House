@@ -92,6 +92,10 @@ String refusalReason(AppLocalizations t, String code) => switch (code) {
   'MISSING_FILE' => t.refusalMissingFile,
   'STILL_FAILING' => t.refusalStillFailing,
   'NO_ACCESS' => t.refusalNoAccess,
+  // 26 Nov: a supervisor deleted the checklist while this phone had work for
+  // it queued; and a comment over 500 characters (the field stops at 500).
+  'ASSIGNMENT_DELETED' => t.refusalDeleted,
+  'NOTE_TOO_LONG' => t.refusalNoteTooLong,
   _ => t.refusalOther,
 };
 

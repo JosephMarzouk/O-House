@@ -91,6 +91,12 @@ AssignmentItem _itemWith(
       json['status'] = 'done';
       json['answer'] = o.payload['answer'] ?? json['answer'];
       json['reject_note'] = null;
+      // The question's comment rides with its answer (26 Nov); blank clears
+      // it, as on the server (mark_item_done).
+      if (o.payload.containsKey('note')) {
+        final note = (o.payload['note'] as String?)?.trim() ?? '';
+        json['note'] = note.isEmpty ? null : note;
+      }
     } else if (o.op == 'photo') {
       json['photo_paths'] = [
         ...(json['photo_paths'] as List? ?? const []),
@@ -226,12 +232,16 @@ class AssignmentsRepo {
       }
       final answer = d.answers[itemId];
       if (answer != null) {
+        // The comment goes with the answer, never on its own: the server
+        // judges the answer again on every call, and a call without one
+        // would flag a correct item (26 Nov). A blank comment clears it.
+        final note = d.notes[itemId];
         await db.enqueue(
           id: _uuid.v4(),
           userId: userId,
           assignmentId: assignmentId,
           op: 'answer',
-          payload: {'itemId': itemId, 'answer': answer},
+          payload: {'itemId': itemId, 'answer': answer, 'note': ?note},
         );
       }
     }
@@ -340,9 +350,13 @@ String isoWithOffset(DateTime t) {
 
 /// What someone has staged on a round but not yet submitted.
 class RoundDraft {
-  RoundDraft({Map<String, String>? answers, Map<String, List<String>>? photos})
-    : answers = answers ?? {},
-      photos = photos ?? {};
+  RoundDraft({
+    Map<String, String>? answers,
+    Map<String, List<String>>? photos,
+    Map<String, String>? notes,
+  }) : answers = answers ?? {},
+       photos = photos ?? {},
+       notes = notes ?? {};
 
   /// itemId → the normalized answer.
   final Map<String, String> answers;
@@ -350,7 +364,11 @@ class RoundDraft {
   /// itemId → photo ids, each a file in the evidence folder.
   final Map<String, List<String>> photos;
 
-  bool get isEmpty => answers.isEmpty && photos.isEmpty;
+  /// itemId → the question's comment as typed (26 Nov), at most 500
+  /// characters. Sent only with that item's answer; '' clears a saved one.
+  final Map<String, String> notes;
+
+  bool get isEmpty => answers.isEmpty && photos.isEmpty && notes.isEmpty;
 
   factory RoundDraft.fromJson(Map<String, dynamic>? j) => RoundDraft(
     answers: (j?['answers'] as Map?)?.cast<String, String>() ?? {},
@@ -358,7 +376,9 @@ class RoundDraft {
       for (final e in ((j?['photos'] as Map?) ?? {}).entries)
         e.key as String: (e.value as List).cast<String>(),
     },
+    // Absent in a draft saved by build 5 or older.
+    notes: (j?['notes'] as Map?)?.cast<String, String>() ?? {},
   );
 
-  Map<String, dynamic> toJson() => {'answers': answers, 'photos': photos};
+  Map<String, dynamic> toJson() => {'answers': answers, 'photos': photos, 'notes': notes};
 }

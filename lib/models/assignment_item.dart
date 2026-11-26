@@ -87,6 +87,11 @@ class AssignmentItem {
   final String? categoryEn;
   final String? categoryAr;
 
+  /// When the server's nightly job deleted this question's photos and videos
+  /// (evidence over 3 months old, 26 Nov). The screens say "Photo removed after
+  /// 3 months" instead of showing nothing, as if none was ever taken.
+  final DateTime? mediaPurgedAt;
+
   const AssignmentItem({
     required this.id,
     required this.assignmentId,
@@ -109,6 +114,7 @@ class AssignmentItem {
     this.categoryId,
     this.categoryEn,
     this.categoryAr,
+    this.mediaPurgedAt,
   });
 
   bool get isSatisfied =>
@@ -155,6 +161,7 @@ class AssignmentItem {
     categoryId: json['category_id'] as String?,
     categoryEn: json['category_en'] as String?,
     categoryAr: json['category_ar'] as String?,
+    mediaPurgedAt: DateTime.tryParse(json['media_purged_at'] as String? ?? ''),
   );
 
   Map<String, dynamic> toJson() => {
@@ -181,5 +188,6 @@ class AssignmentItem {
     'category_id': categoryId,
     'category_en': categoryEn,
     'category_ar': categoryAr,
+    'media_purged_at': mediaPurgedAt?.toIso8601String(),
   };
 }

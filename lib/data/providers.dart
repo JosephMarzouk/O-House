@@ -30,6 +30,8 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     club: tenant.clubSlug,
     token: () => authService.accessToken,
     refreshSession: authService.refresh,
+    // Access set to "portal only" while signed in (26 Nov).
+    onPlatformDenied: authService.endForPlatform,
   );
 });
 

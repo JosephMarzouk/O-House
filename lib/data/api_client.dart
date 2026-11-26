@@ -64,8 +64,15 @@ class ApiClient {
     required this.club,
     required this.token,
     required this.refreshSession,
+    this.onPlatformDenied,
     http.Client? client,
   }) : _http = client ?? http.Client();
+
+  /// The API said this account may no longer use the app (403
+  /// PLATFORM_DENIED: its Access became "portal only", 26 Nov). Ends the
+  /// session; the call then fails like a dead session (401), so the outbox
+  /// waits instead of parking every queued op as refused.
+  final Future<void> Function()? onPlatformDenied;
 
   final String baseUrl;
   final String club;
@@ -109,6 +116,15 @@ class ApiClient {
   }, key: key, timeout: _uploadTimeout);
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  static String? _code(String body) {
+    try {
+      final j = jsonDecode(body);
+      return j is Map && j['code'] is String ? j['code'] as String : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
   http.Request _json(String method, String path, Object? json) {
     final r = http.Request(method, _uri(path));
@@ -161,6 +177,10 @@ class ApiClient {
       if (status == 426) {
         noteUpgrade(body);
         throw ApiUnavailable(426, body);
+      }
+      if (status == 403 && _code(body) == 'PLATFORM_DENIED') {
+        await onPlatformDenied?.call();
+        throw ApiUnavailable(401, body);
       }
       return classifyResponse(status, body);
     }

@@ -214,5 +214,12 @@
   "@groupPlacesDone": { "placeholders": { "done": { "type": "int" }, "total": { "type": "int" } } },
   "groupLockedCount": "{count} locked",
   "@groupLockedCount": { "placeholders": { "count": { "type": "int" } } },
-  "signatureUseSaved": "Use my signature"
+  "signatureUseSaved": "Use my signature",
+  "itemComment": "Comment",
+  "addComment": "Add comment",
+  "commentHint": "Describe the problem, if there is one",
+  "mediaPurged": "Photo removed after 3 months",
+  "refusalDeleted": "Your supervisor deleted this checklist.",
+  "refusalNoteTooLong": "A comment is too long (500 characters at most).",
+  "loginPortalOnly": "This account is for the admin portal only, not the app. Ask your supervisor."
 }

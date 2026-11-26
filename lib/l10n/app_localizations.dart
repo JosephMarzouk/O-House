@@ -1069,6 +1069,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use my signature'**
   String get signatureUseSaved;
+
+  /// No description provided for @itemComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get itemComment;
+
+  /// No description provided for @addComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add comment'**
+  String get addComment;
+
+  /// No description provided for @commentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the problem, if there is one'**
+  String get commentHint;
+
+  /// No description provided for @mediaPurged.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed after 3 months'**
+  String get mediaPurged;
+
+  /// No description provided for @refusalDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your supervisor deleted this checklist.'**
+  String get refusalDeleted;
+
+  /// No description provided for @refusalNoteTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'A comment is too long (500 characters at most).'**
+  String get refusalNoteTooLong;
+
+  /// No description provided for @loginPortalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is for the admin portal only, not the app. Ask your supervisor.'**
+  String get loginPortalOnly;
 }
 
 class _AppLocalizationsDelegate

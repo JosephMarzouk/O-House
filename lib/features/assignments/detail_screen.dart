@@ -214,6 +214,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   /// (the id is fixed at capture; see AssignmentsRepo.keepPhoto).
   final Map<String, List<String>> _newPhotos = {};
 
+  /// itemId -> the question's comment as typed this session (26 Nov). Saved
+  /// with the draft; sent only with that item's answer (queueRound).
+  final Map<String, String> _notes = {};
+
+  /// itemId -> its comment field's controller, owned here for the same reason
+  /// as [_controllers].
+  final Map<String, TextEditingController> _noteControllers = {};
+
+  /// Items whose "Add comment" link was tapped (the field stays open).
+  final Set<String> _commentOpen = {};
+
   bool _submitting = false;
 
   /// The last look at where the phone is (club_zone.dart); null until the
@@ -254,6 +265,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         setState(() {
           _answers.addAll(d.answers);
           _newPhotos.addAll(photos);
+          _notes.addAll(d.notes);
         });
       }
     } catch (e) {
@@ -302,6 +314,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       for (final e in _newPhotos.entries)
         e.key: [for (final path in e.value) p.basenameWithoutExtension(path)],
     },
+    notes: Map.of(_notes),
   );
 
   void _persist() {
@@ -317,10 +330,24 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   @override
   void dispose() {
     _openTimer?.cancel();
-    for (final c in _controllers.values) {
+    for (final c in [..._controllers.values, ..._noteControllers.values]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// A question's comment field: this session's text, else the comment the
+  /// server holds (a sent-back or flagged question, re-answered here, keeps
+  /// its comment unless it is changed).
+  TextEditingController _noteControllerFor(AssignmentItem item) =>
+      _noteControllers.putIfAbsent(
+        item.id,
+        () => TextEditingController(text: _notes[item.id] ?? item.note ?? ''),
+      );
+
+  void _comment(AssignmentItem item, String text) {
+    _notes[item.id] = text;
+    _persist();
   }
 
   /// A done item's field shows what was sent. A follow_up item's starts
@@ -545,6 +572,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     setState(() {
       _answers.clear();
       _newPhotos.clear();
+      _notes.clear();
+      _commentOpen.clear();
+      for (final c in _noteControllers.values) {
+        c.dispose();
+      }
+      _noteControllers.clear();
     });
     ref.invalidate(myAssignmentsProvider);
     unawaited(ref.read(syncServiceProvider)?.drain());
@@ -660,6 +693,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   final locked =
                       readOnly || qrLocked || item.status == 'done';
                   final typed = item.type == 'number' || item.type == 'text';
+                  // A comment is written once the question has an answer here:
+                  // it travels with that answer (26 Nov). Locked tiles show
+                  // the saved comment read-only instead.
+                  final commentable = !locked && _answers.containsKey(item.id);
                   return SubtaskTile(
                     item: item,
                     staged: _answers[item.id],
@@ -670,6 +707,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     onAnswer: (raw) => _stage(item, raw),
                     onCamera: () => _takePhoto(item),
                     onVideo: () => _recordVideo(item),
+                    commentController: commentable ? _noteControllerFor(item) : null,
+                    // Open by itself on a flagged question, or with text in it.
+                    commentOpen:
+                        _commentOpen.contains(item.id) ||
+                        item.isFollowUp ||
+                        (_notes[item.id] ?? item.note ?? '').trim().isNotEmpty,
+                    onOpenComment: () => setState(() => _commentOpen.add(item.id)),
+                    onComment: (text) => _comment(item, text),
                   );
                 },
               ),
