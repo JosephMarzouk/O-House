@@ -552,3 +552,16 @@ local API whose `CLUBS` has a dev-only entry for them. The club names
 - **Adding a club:** enum value + `TenantConfig` + `assets/tenants/<t>/`;
   flavor block, icons, `google-services.json`, `<t>.properties`; its entry in
   the API's `CLUBS`; a Play listing under the confirmed package name.
+
+## 11. Pilot tickets, 26-27 Nov (build 6 = `1.0.0+6`)
+
+- **Comment box:** `lib/widgets/subtask_tile.dart` has an optional "Add comment" on every question (500
+  characters, opens by itself on a flagged answer, editable until Submit and on a sent-back question; read-only
+  in History). The draft keeps it with the answer and the `answer` op sends `note` **only together with the
+  answer** (the server re-judges the item on every call).
+- **Portal only accounts:** a 403 `PLATFORM_DENIED` on sign-in or refresh signs the app out with its own
+  message (`lib/data/auth_service.dart`, `api_client.dart`). Takes up to about a minute to reach a phone that
+  is already signed in.
+- Photos or videos the server deleted after 3 months show "Photo removed after 3 months" (`media_purged_at`).
+- A checklist deleted on the portal drops off the phone at its next refresh; no push.
+- Old builds simply lack the comment box; `min_build` is not raised for this.
