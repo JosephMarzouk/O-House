@@ -16,8 +16,7 @@ import '../../widgets/language_toggle.dart';
 import '../locale_provider.dart';
 import '../splash_handoff.dart';
 
-// TODO(confirm): dial code assumed from the project's Africa/Cairo
-// convention already baked into the schema (§2) — confirm with the club.
+// Every staff phone is Egyptian (confirmed 6 Dec): a 10-digit number gets +20.
 const _dialCode = '+20';
 
 /// Height of the collapsed ink header: the safe-area inset plus the brand

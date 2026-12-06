@@ -65,7 +65,13 @@ class TenantConfig {
   final Color accentTint;
   final Color onAccent;
 
-  /// Under `assets/tenants/<tenant>/`.
+  /// The staff app's icon (clipboard + tick + the club's mark, 6 Dec 2026),
+  /// the same picture as the launcher icon: `BrandLogo` shows it on the
+  /// splash, Login and the Home / Profile header corner. Rendered with the
+  /// Android icons by `tool/staff_icons.py` from the club's own mark,
+  /// `assets/tenants/<tenant>/<tenant>.png`, which is never shown on its own
+  /// any more. A separate icon from the members' app on purpose: a phone with
+  /// both showed the same icon twice.
   final String logo;
 
   String appName(String languageCode) => languageCode == 'ar' ? appNameAr : appNameEn;
@@ -83,8 +89,8 @@ const pilotApiUrl = 'https://o-house-api-production.up.railway.app';
 const tenantConfigs = {
   Tenant.owest: TenantConfig(
     clubSlug: 'ohouse',
-    appNameEn: 'O House',
-    appNameAr: 'او هاوس',
+    appNameEn: 'O-House',
+    appNameAr: 'أو هاوس',
     clubNameEn: 'O West Sports Club',
     clubNameAr: 'نادي أو ويست الرياضي',
     ink: Color(0xFF1D2749),
@@ -92,36 +98,36 @@ const tenantConfigs = {
     accentDark: Color(0xFF17717E),
     accentTint: Color(0xFFE5F4F5),
     onAccent: Color(0xFFFFFFFF),
-    logo: 'assets/tenants/owest/owest.png',
+    logo: 'assets/tenants/owest/owest_app_icon.png',
     apiUrl: pilotApiUrl, // TODO(club railway): O West's own API domain
   ),
-  // TODO(club names): the clubs' official EN/AR names are still to confirm.
+  // R-House and K-House are the official names (6 Dec), for the app and the club.
   Tenant.ryze: TenantConfig(
     clubSlug: 'ryze',
-    appNameEn: 'RYZE House',
-    appNameAr: 'رايز هاوس',
-    clubNameEn: 'RYZE',
-    clubNameAr: 'رايز',
+    appNameEn: 'R-House',
+    appNameAr: 'ار-هاوس',
+    clubNameEn: 'R-House',
+    clubNameAr: 'ار-هاوس',
     ink: Color(0xFF032F39),
     accent: Color(0xFFF69F12),
     accentDark: Color(0xFF87680A),
     accentTint: Color(0xFFF9F6ED),
     onAccent: Color(0xFF032F39),
-    logo: 'assets/tenants/ryze/ryze.png',
+    logo: 'assets/tenants/ryze/ryze_app_icon.png',
     apiUrl: pilotApiUrl, // TODO(club railway): RYZE's own API domain
   ),
   Tenant.kode: TenantConfig(
     clubSlug: 'kode',
-    appNameEn: 'KODE House',
-    appNameAr: 'كود هاوس',
-    clubNameEn: 'KODE',
-    clubNameAr: 'كود',
+    appNameEn: 'K-House',
+    appNameAr: 'ك-هاوس',
+    clubNameEn: 'K-House',
+    clubNameAr: 'ك-هاوس',
     ink: Color(0xFF234EA2),
     accent: Color(0xFFF26522),
     accentDark: Color(0xFFB34C1A),
     accentTint: Color(0xFFFDEBE1),
     onAccent: Color(0xFFFFFFFF),
-    logo: 'assets/tenants/kode/kode.png',
+    logo: 'assets/tenants/kode/kode_app_icon.png',
     apiUrl: pilotApiUrl, // TODO(club railway): KODE's own API domain
   ),
 };

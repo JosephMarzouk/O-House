@@ -30,7 +30,11 @@ android {
         applicationId = "com.example.o_house"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 8+ (decided 18 Oct, F-10), not Flutter's default 24 (Android 7):
+        // the store release supports 8.0 and later. Since 8.0 every launcher
+        // uses the adaptive icon; the legacy ic_launcher.png stays for tools
+        // that ask for a plain one.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -52,20 +56,21 @@ android {
             // TODO(app id): com.blueribbon.<newapp>.owest once the name is
             // confirmed. Permanent once the Play Store listing exists.
             applicationId = "com.example.o_house"
-            resValue("string", "app_name", "O House")
+            resValue("string", "app_name", "O-House")
         }
-        // Icons: the members' app's per-club launcher icons (src/<flavor>/res).
+        // Icons: the staff icon per club (src/<flavor>/res), from tool/staff_icons.py.
+        // Names (6 Dec): O-House, R-House, K-House; tenant_test keeps them = appNameEn.
         // TODO(app id): com.blueribbon.<newapp>.<club>, as for owest. Distinct
         // ids for now so all three install side by side on one test phone.
         create("ryze") {
             dimension = "tenant"
             applicationId = "com.example.o_house.ryze"
-            resValue("string", "app_name", "RYZE House")
+            resValue("string", "app_name", "R-House")
         }
         create("kode") {
             dimension = "tenant"
             applicationId = "com.example.o_house.kode"
-            resValue("string", "app_name", "KODE House")
+            resValue("string", "app_name", "K-House")
         }
     }
 

@@ -53,13 +53,13 @@ abstract final class AppColors {
 /// Radius is 2px everywhere in Broadsheet — there are no rounded cards.
 const kRadius = BorderRadius.all(Radius.circular(2));
 
-// ponytail: not in the design tokens — the floating nav bar and stat tiles
-// are the only elements that lift off the paper, and nothing in the source
-// export specifies their radius. 20px is a placeholder; eyeball-tune against
-// the real nav bar before shipping.
+// Not in the design tokens — the floating nav bar and stat tiles are the only
+// elements that lift off the paper, and nothing in the source export
+// specifies their radius. 20px, final (6 Dec): in staff hands since September
+// through the pilot with no change asked for.
 const kRadiusFloating = BorderRadius.all(Radius.circular(20));
 
-// ponytail: Broadsheet's own spec is flat (kRadius, 2px, "no rounded
+// A deliberate departure: Broadsheet's own spec is flat (kRadius, 2px, "no rounded
 // cards") — these two break from it on request. kRadiusControl covers every
 // interactive control at kControlHeight (buttons, text fields, the language
 // toggle); cards stay flat, as the handoff defines them.

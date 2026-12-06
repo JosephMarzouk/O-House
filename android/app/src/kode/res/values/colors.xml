@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rendered by tool/staff_icons.py from lib/tenant.dart: don't edit by hand. -->
+<resources>
+    <!-- The adaptive icon's back layer: the club's accent. -->
+    <color name="ic_launcher_background">#F26522</color>
+    <!-- Android's launch screen and the window behind Flutter: the club's ink,
+         the colour the app's own splash opens on, so there is no white flash. -->
+    <color name="launch_background">#234EA2</color>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ ignores the launch drawable and draws its own splash: the
+     app's adaptive icon (src/<club>/res/mipmap-anydpi-v26) in a circle on
+     windowSplashScreenBackground. That is the club's ink, as below 12. -->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+    </style>
+</resources>

@@ -32,9 +32,44 @@ void main() {
       expect(c.clubSlug, isNotEmpty);
       expect(c.appNameEn, isNotEmpty);
       expect(c.appNameAr, isNotEmpty);
-      expect(c.logo, 'assets/tenants/${t.name}/${t.name}.png');
+      expect(c.logo, 'assets/tenants/${t.name}/${t.name}_app_icon.png');
       // A renamed logo once broke the build silently: the path must exist.
       expect(File(c.logo).existsSync(), isTrue, reason: '${t.name} logo');
+    }
+  });
+
+  // 6 Dec: one name pattern for the three staff apps, so they read as one
+  // product and never as the clubs' members' apps.
+  test('the apps are O-House, R-House and K-House', () {
+    expect({for (final t in Tenant.values) t: tenantConfigs[t]!.appNameEn}, {
+      Tenant.owest: 'O-House',
+      Tenant.ryze: 'R-House',
+      Tenant.kode: 'K-House',
+    });
+    expect({for (final t in Tenant.values) t: tenantConfigs[t]!.appNameAr}, {
+      Tenant.owest: 'أو هاوس',
+      Tenant.ryze: 'ار-هاوس',
+      Tenant.kode: 'ك-هاوس',
+    });
+  });
+
+  // The official names (6 Dec): R-House and K-House are the clubs' names too,
+  // not placeholders, on the login footer and in Profile's About.
+  test('RYZE and KODE carry their official names', () {
+    for (final (t, en, ar) in [(Tenant.ryze, 'R-House', 'ار-هاوس'), (Tenant.kode, 'K-House', 'ك-هاوس')]) {
+      expect(tenantConfigs[t]!.clubNameEn, en);
+      expect(tenantConfigs[t]!.clubNameAr, ar);
+    }
+  });
+
+  test('the launcher label (build.gradle.kts app_name) is the app name', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    for (final t in Tenant.values) {
+      final block = RegExp('create\\("${t.name}"\\) \\{(.*?)\\n        \\}', dotAll: true)
+          .firstMatch(gradle)!
+          .group(1)!;
+      expect(block, contains('resValue("string", "app_name", "${tenantConfigs[t]!.appNameEn}")'),
+          reason: t.name);
     }
   });
 

@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Android's launch screen, before Flutter's first frame (below Android 12;
+     12+ draws its own from values-v31). The club's ink with the staff app's
+     icon centred: the colour the app's own splash opens on, so there is no
+     white flash. launch_background and launch_image are per flavor
+     (src/<club>/res), rendered by tool/staff_icons.py. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
+    <item android:drawable="@color/launch_background" />
+    <item>
         <bitmap
             android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+            android:src="@drawable/launch_image" />
+    </item>
 </layer-list>

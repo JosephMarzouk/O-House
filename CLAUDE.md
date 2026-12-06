@@ -104,7 +104,7 @@ Refactored away in `8f4202a`, do not resurrect:
 ### Known issues
 
 Step 3 (plan) fixed 1, 2, 6, 7 and 8 below: kept for the history, not open.
-Still open: **4** (the app id is an open product decision) and **5**.
+Still open: **4** (the app id waits for confirmation). **5** is settled (6 Dec).
 
 1. **Offline reads are broken, and the cache is write-only.**
    `myAssignmentsProvider` always calls `refreshFromServer`;
@@ -129,8 +129,7 @@ Still open: **4** (the app id is an open product decision) and **5**.
    `supabase/migrations/0002_storage_scoping.sql` is the drafted fix, **not
    applied**.
 4. `android/app/build.gradle.kts` still has `applicationId = "com.example.o_house"`.
-5. Dial code `+20` is assumed, not confirmed with the club
-   (`login_screen.dart:17`).
+5. ~~Dial code `+20` is assumed~~ Confirmed 6 Dec: every staff phone is Egyptian.
 6. A terminal sync rejection is dropped silently for anyone **not** standing on
    the signature screen (which reads `SyncService.lastError` and refuses to
    show the success screen). A round rejected during a background drain still
@@ -524,15 +523,31 @@ The tenant method of the members' app, Android only. Three clubs (30 Sep):
 
 | Flavor | API slug | App name | applicationId (temporary) | Icon |
 |---|---|---|---|---|
-| `owest` | `ohouse` | O House | `com.example.o_house` | the members' app O West icon |
-| `ryze` | `ryze` | RYZE House | `com.example.o_house.ryze` | the members' app RYZE icon |
-| `kode` | `kode` | KODE House | `com.example.o_house.kode` | the K mark (`kode.png`) on KODE blue |
+| `owest` | `ohouse` | O-House | `com.example.o_house` | the staff icon on O West teal |
+| `ryze` | `ryze` | R-House | `com.example.o_house.ryze` | the staff icon on RYZE orange |
+| `kode` | `kode` | K-House | `com.example.o_house.kode` | the staff icon on KODE orange |
+
+**Names (6 Dec):** O-House, R-House, K-House (Arabic أو هاوس, ار-هاوس, ك-هاوس; R-House and K-House are the club names too), one pattern so the
+three read as one product; `tenant_test` keeps the launcher label (`app_name` in `build.gradle.kts`)
+equal to `appNameEn`. Build 7 (`1.0.0+7`) is the first with the new names and icon.
+
+**The staff icon (6 Dec):** a white clipboard (the same for every club) holding the club's mark,
+a white tick with an ink edge, on the club's accent. Its own icon on purpose: the members' app
+icons were reused until then, so a phone with both showed the same one twice. It is the launcher
+icon (adaptive, inside the 66 dp safe circle, plus legacy for Android 7), Android's launch screen
+(the club's ink with the icon; Android 12+ draws it from the adaptive icon) and `BrandLogo`
+everywhere (splash, Login, the Home / Profile corner); a push's status bar icon is the same clipboard and tick
+in white (`ic_stat_notify`, one for all clubs, tinted with the accent). **Never edit the bitmaps by hand:**
+`python tool/staff_icons.py` renders them all from `assets/tenants/<club>/<club>.png` and the
+`ink` / `accent` in `tenant.dart`, plus the Play icons in `tool/staff_icons_out/`;
+`test/launcher_icons_test.dart` fails if a colour or a size drifts. Spec:
+`docs/superpowers/specs/2026-12-06-staff-app-icons-design.md`.
 
 Distinct temporary ids so all three install side by side on one test phone;
 all become `com.blueribbon.<newapp>.<club>` at the app ID decision. RYZE and
 KODE have no Supabase project yet, so their apps can sign in only against a
-local API whose `CLUBS` has a dev-only entry for them. The club names
-("RYZE" / "KODE") are placeholders, `TODO(club names)` in `tenant.dart`.
+local API whose `CLUBS` has a dev-only entry for them. The club names are
+official since 6 Dec: R-House / ار-هاوس, K-House / ك-هاوس.
 
 - **Native identity:** a flavor per club in `android/app/build.gradle.kts`
   (`applicationId`, `app_name`), icons in `android/app/src/<tenant>/res/`,
@@ -541,9 +556,10 @@ local API whose `CLUBS` has a dev-only entry for them. The club names
 - **Dart:** `lib/tenant.dart`. Only public values: the Supabase secret key
   lives in the API alone. Brand colours (`AppColors.ink/cyan/cyanDark/cyanTint/onCyan`)
   come from the tenant (see §6 for the rule); magenta and the neutrals are shared.
-- **Assets:** `assets/tenants/<tenant>/<tenant>.png`, light artwork on a
-  transparent ground (it only ever sits on the ink header). Every club's logo
-  ships in every build.
+- **Assets:** `assets/tenants/<tenant>/<tenant>.png` is the club's own mark,
+  light artwork on a transparent ground: the source the staff icon is rendered
+  from, never shown on its own. `<tenant>_app_icon.png` is the rendered icon,
+  `TenantConfig.logo`. Every club's files ship in every build.
 - **Running another club:** `tool\run_dev.ps1 -Flavor ryze` (dev), or
   `--flavor kode --dart-define=TENANT_NAME=KODE`. A build for the Railway test
   API adds `--dart-define=ENVIRONMENT=prod --dart-define=API_URL=https://o-house-api-production.up.railway.app`.
@@ -552,3 +568,16 @@ local API whose `CLUBS` has a dev-only entry for them. The club names
 - **Adding a club:** enum value + `TenantConfig` + `assets/tenants/<t>/`;
   flavor block, icons, `google-services.json`, `<t>.properties`; its entry in
   the API's `CLUBS`; a Play listing under the confirmed package name.
+
+## 11. Pilot tickets, 26-27 Nov (build 6 = `1.0.0+6`)
+
+- **Comment box:** `lib/widgets/subtask_tile.dart` has an optional "Add comment" on every question (500
+  characters, opens by itself on a flagged answer, editable until Submit and on a sent-back question; read-only
+  in History). The draft keeps it with the answer and the `answer` op sends `note` **only together with the
+  answer** (the server re-judges the item on every call).
+- **Portal only accounts:** a 403 `PLATFORM_DENIED` on sign-in or refresh signs the app out with its own
+  message (`lib/data/auth_service.dart`, `api_client.dart`). Takes up to about a minute to reach a phone that
+  is already signed in.
+- Photos or videos the server deleted after 3 months show "Photo removed after 3 months" (`media_purged_at`).
+- A checklist deleted on the portal drops off the phone at its next refresh; no push.
+- Old builds simply lack the comment box; `min_build` is not raised for this.
