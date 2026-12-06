@@ -12,5 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 # Per-tenant signing (app/build.gradle.kts): <flavor>.properties
 owest.properties
+ryze.properties
+kode.properties
 **/*.keystore
 **/*.jks
