@@ -39,6 +39,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- A push's status bar icon: the clipboard and tick in white (Android
+             uses only the shape; the colour launcher icon came out as a white
+             square), tinted with the club's accent where Android shows colour.
+             Rendered by tool/staff_icons.py. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notify" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/ic_launcher_background" />
         <!-- A push that names no channel lands in Rounds (MainActivity makes it). -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

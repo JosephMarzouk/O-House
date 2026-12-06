@@ -21,6 +21,8 @@ Writes, per club:
   android/app/src/<club>/res/values/colors.xml   ic_launcher_background, launch_background
   assets/tenants/<club>/<club>_app_icon.png       the in-app logo (BrandLogo)
   tool/staff_icons_out/<club>-play-512.png        the Play listing icon (not shipped)
+and once for every club:
+  android/app/src/main/res/drawable-<d>/ic_stat_notify.png  24 dp, the push icon
 """
 import math
 import re
@@ -79,6 +81,30 @@ def artwork(club: str, ink: str, accent: str) -> Image.Image:
         for x, y in (pts[0], pts[-1]):
             d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=fill)
     return im
+
+
+def notify_icon() -> Image.Image:
+    """The status bar / notification small icon, SS×SS: the clipboard and tick
+    as a white silhouette on transparent. Android draws a small icon from its
+    alpha alone, so the club mark (colour artwork) has no place in it; the shape
+    is the same for every club, and the manifest tints it with the club accent
+    where Android shows colour."""
+    k = SS / G
+    p = lambda *v: tuple(round(x * k) for x in v)
+    mask = Image.new("L", (SS, SS), 0)
+    d = ImageDraw.Draw(mask)
+    # Heavier strokes than the launcher artwork: it is shown at 24 dp.
+    d.rounded_rectangle(p(150, 170, 560, 650), radius=round(70 * k), outline=255, width=round(64 * k))
+    d.rounded_rectangle(p(250, 100, 460, 215), radius=round(36 * k), fill=255)
+    pts = [p(290, 400), p(390, 500), p(650, 175)]
+    for width, fill in ((190, 0), (90, 255)):  # cut a gap round the tick, then the tick
+        w = round(width * k)
+        d.line(pts, fill=fill, width=w, joint="curve")
+        for x, y in (pts[0], pts[-1]):
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=fill)
+    icon = Image.new("RGBA", (SS, SS), (255, 255, 255, 0))
+    icon.putalpha(mask)
+    return icon
 
 
 def recentre(art: Image.Image, size: int, *, radius_frac=None, box_frac=None) -> Image.Image:
@@ -145,6 +171,15 @@ def write(path: Path, im: Image.Image | None = None, text: str | None = None):
 
 
 def main():
+    # One status bar icon for every club (main source set): 24 dp, 2 dp margin.
+    notify = recentre(notify_icon(), SS, box_frac=20 / 24)
+    for d, k in DENSITIES.items():
+        small = notify.resize((round(24 * k),) * 2, Image.LANCZOS)
+        # Resizing blends edge colours with the transparent ground: put them
+        # back to pure white, the alpha alone carries the shape.
+        white = Image.new("RGBA", small.size, (255, 255, 255, 0))
+        white.putalpha(small.getchannel("A"))
+        write(APP / f"android/app/src/main/res/drawable-{d}/ic_stat_notify.png", white)
     for club, c in club_colours().items():
         res = APP / f"android/app/src/{club}/res"
         art = artwork(club, c["ink"], c["accent"])

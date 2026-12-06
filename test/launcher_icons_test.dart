@@ -31,7 +31,7 @@ Future<(int, int, Uint8List)> rgba(WidgetTester tester, String path) async {
   return (await tester.runAsync(() async {
     final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
     final image = (await codec.getNextFrame()).image;
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final data = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     return (image.width, image.height, data!.buffer.asUint8List());
   }))!;
 }
@@ -41,6 +41,41 @@ void main() {
   // default is 24 (Android 7), so the build must say 26 itself.
   test('the app needs Android 8 (API 26) or later', () {
     expect(File('android/app/build.gradle.kts').readAsStringSync(), contains('minSdk = 26'));
+  });
+
+  // Android draws a notification's small icon from its alpha alone, filled
+  // white: the colour launcher icon came out as a plain white square, so a
+  // push didn't say which app it was from (6 Dec).
+  group('status bar icon for pushes', () {
+    String main(String path) => 'android/app/src/main/res/$path';
+
+    test('exists at 24 dp in every density', () {
+      densities.forEach((d, k) {
+        expect(pngSize(main('drawable-$d/ic_stat_notify.png')),
+            ((24 * k).round(), (24 * k).round()), reason: d);
+      });
+    });
+
+    testWidgets('is white on transparent: Android uses only its shape', (tester) async {
+      final (w, h, px) = await rgba(tester, main('drawable-xxxhdpi/ic_stat_notify.png'));
+      var opaque = 0, coloured = 0;
+      for (var i = 0; i < w * h; i++) {
+        if (px[i * 4 + 3] == 0) continue;
+        opaque++;
+        if (px[i * 4] < 250 || px[i * 4 + 1] < 250 || px[i * 4 + 2] < 250) coloured++;
+      }
+      expect(coloured, 0);
+      expect(opaque, greaterThan(w * h ~/ 8), reason: 'a visible shape, not an empty file');
+      expect(px[3], 0, reason: 'corners stay transparent');
+    });
+
+    test('Firebase uses it, tinted with the club accent', () {
+      final s = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(s, contains('android:name="com.google.firebase.messaging.default_notification_icon"'));
+      expect(s, contains('android:resource="@drawable/ic_stat_notify"'));
+      expect(s, contains('android:name="com.google.firebase.messaging.default_notification_color"'));
+      expect(s, contains('android:resource="@color/ic_launcher_background"'));
+    });
   });
 
   group('Android launch screen: the club\'s ink and icon, never white', () {
