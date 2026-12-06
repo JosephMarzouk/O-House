@@ -37,6 +37,12 @@ Future<(int, int, Uint8List)> rgba(WidgetTester tester, String path) async {
 }
 
 void main() {
+  // Decided 18 Oct (F-10): Android 8+ for the store release. Flutter's own
+  // default is 24 (Android 7), so the build must say 26 itself.
+  test('the app needs Android 8 (API 26) or later', () {
+    expect(File('android/app/build.gradle.kts').readAsStringSync(), contains('minSdk = 26'));
+  });
+
   group('Android launch screen: the club\'s ink and icon, never white', () {
     String main(String path) => File('android/app/src/main/res/$path').readAsStringSync();
 
@@ -97,7 +103,7 @@ void main() {
         densities.forEach((d, k) {
           expect(pngSize(res(t, 'mipmap-$d/ic_launcher_foreground.png')),
               ((108 * k).round(), (108 * k).round()), reason: '$d foreground');
-          // Android 7 (API 24–25) has no adaptive icons: the legacy one stays.
+          // The legacy icon stays for tools that ask for a plain one (minSdk 26).
           expect(pngSize(res(t, 'mipmap-$d/ic_launcher.png')),
               ((48 * k).round(), (48 * k).round()), reason: '$d legacy');
           expect(pngSize(res(t, 'drawable-$d/launch_image.png')),

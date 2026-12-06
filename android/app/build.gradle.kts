@@ -30,7 +30,11 @@ android {
         applicationId = "com.example.o_house"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 8+ (decided 18 Oct, F-10), not Flutter's default 24 (Android 7):
+        // the store release supports 8.0 and later. Since 8.0 every launcher
+        // uses the adaptive icon; the legacy ic_launcher.png stays for tools
+        // that ask for a plain one.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
