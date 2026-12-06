@@ -104,7 +104,7 @@ Refactored away in `8f4202a`, do not resurrect:
 ### Known issues
 
 Step 3 (plan) fixed 1, 2, 6, 7 and 8 below: kept for the history, not open.
-Still open: **4** (the app id is an open product decision) and **5**.
+Still open: **4** (the app id waits for confirmation). **5** is settled (6 Dec).
 
 1. **Offline reads are broken, and the cache is write-only.**
    `myAssignmentsProvider` always calls `refreshFromServer`;
@@ -129,8 +129,7 @@ Still open: **4** (the app id is an open product decision) and **5**.
    `supabase/migrations/0002_storage_scoping.sql` is the drafted fix, **not
    applied**.
 4. `android/app/build.gradle.kts` still has `applicationId = "com.example.o_house"`.
-5. Dial code `+20` is assumed, not confirmed with the club
-   (`login_screen.dart:17`).
+5. ~~Dial code `+20` is assumed~~ Confirmed 6 Dec: every staff phone is Egyptian.
 6. A terminal sync rejection is dropped silently for anyone **not** standing on
    the signature screen (which reads `SyncService.lastError` and refuses to
    show the success screen). A round rejected during a background drain still
@@ -528,7 +527,7 @@ The tenant method of the members' app, Android only. Three clubs (30 Sep):
 | `ryze` | `ryze` | R-House | `com.example.o_house.ryze` | the staff icon on RYZE orange |
 | `kode` | `kode` | K-House | `com.example.o_house.kode` | the staff icon on KODE orange |
 
-**Names (6 Dec):** O-House, R-House, K-House (Arabic أو هاوس, آر هاوس, كي هاوس), one pattern so the
+**Names (6 Dec):** O-House, R-House, K-House (Arabic أو هاوس, ار-هاوس, ك-هاوس; R-House and K-House are the club names too), one pattern so the
 three read as one product; `tenant_test` keeps the launcher label (`app_name` in `build.gradle.kts`)
 equal to `appNameEn`. Build 7 (`1.0.0+7`) is the first with the new names and icon.
 
@@ -537,7 +536,8 @@ a white tick with an ink edge, on the club's accent. Its own icon on purpose: th
 icons were reused until then, so a phone with both showed the same one twice. It is the launcher
 icon (adaptive, inside the 66 dp safe circle, plus legacy for Android 7), Android's launch screen
 (the club's ink with the icon; Android 12+ draws it from the adaptive icon) and `BrandLogo`
-everywhere (splash, Login, the Home / Profile corner). **Never edit the bitmaps by hand:**
+everywhere (splash, Login, the Home / Profile corner); a push's status bar icon is the same clipboard and tick
+in white (`ic_stat_notify`, one for all clubs, tinted with the accent). **Never edit the bitmaps by hand:**
 `python tool/staff_icons.py` renders them all from `assets/tenants/<club>/<club>.png` and the
 `ink` / `accent` in `tenant.dart`, plus the Play icons in `tool/staff_icons_out/`;
 `test/launcher_icons_test.dart` fails if a colour or a size drifts. Spec:
@@ -546,8 +546,8 @@ everywhere (splash, Login, the Home / Profile corner). **Never edit the bitmaps 
 Distinct temporary ids so all three install side by side on one test phone;
 all become `com.blueribbon.<newapp>.<club>` at the app ID decision. RYZE and
 KODE have no Supabase project yet, so their apps can sign in only against a
-local API whose `CLUBS` has a dev-only entry for them. The club names
-("RYZE" / "KODE") are placeholders, `TODO(club names)` in `tenant.dart`.
+local API whose `CLUBS` has a dev-only entry for them. The club names are
+official since 6 Dec: R-House / ار-هاوس, K-House / ك-هاوس.
 
 - **Native identity:** a flavor per club in `android/app/build.gradle.kts`
   (`applicationId`, `app_name`), icons in `android/app/src/<tenant>/res/`,
