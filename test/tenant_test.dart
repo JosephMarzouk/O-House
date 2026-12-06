@@ -48,9 +48,18 @@ void main() {
     });
     expect({for (final t in Tenant.values) t: tenantConfigs[t]!.appNameAr}, {
       Tenant.owest: 'أو هاوس',
-      Tenant.ryze: 'آر هاوس',
-      Tenant.kode: 'كي هاوس',
+      Tenant.ryze: 'ار-هاوس',
+      Tenant.kode: 'ك-هاوس',
     });
+  });
+
+  // The official names (6 Dec): R-House and K-House are the clubs' names too,
+  // not placeholders, on the login footer and in Profile's About.
+  test('RYZE and KODE carry their official names', () {
+    for (final (t, en, ar) in [(Tenant.ryze, 'R-House', 'ار-هاوس'), (Tenant.kode, 'K-House', 'ك-هاوس')]) {
+      expect(tenantConfigs[t]!.clubNameEn, en);
+      expect(tenantConfigs[t]!.clubNameAr, ar);
+    }
   });
 
   test('the launcher label (build.gradle.kts app_name) is the app name', () {

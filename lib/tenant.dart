@@ -101,13 +101,13 @@ const tenantConfigs = {
     logo: 'assets/tenants/owest/owest_app_icon.png',
     apiUrl: pilotApiUrl, // TODO(club railway): O West's own API domain
   ),
-  // TODO(club names): the clubs' official EN/AR names are still to confirm.
+  // R-House and K-House are the official names (6 Dec), for the app and the club.
   Tenant.ryze: TenantConfig(
     clubSlug: 'ryze',
     appNameEn: 'R-House',
-    appNameAr: 'آر هاوس',
-    clubNameEn: 'RYZE',
-    clubNameAr: 'رايز',
+    appNameAr: 'ار-هاوس',
+    clubNameEn: 'R-House',
+    clubNameAr: 'ار-هاوس',
     ink: Color(0xFF032F39),
     accent: Color(0xFFF69F12),
     accentDark: Color(0xFF87680A),
@@ -119,9 +119,9 @@ const tenantConfigs = {
   Tenant.kode: TenantConfig(
     clubSlug: 'kode',
     appNameEn: 'K-House',
-    appNameAr: 'كي هاوس',
-    clubNameEn: 'KODE',
-    clubNameAr: 'كود',
+    appNameAr: 'ك-هاوس',
+    clubNameEn: 'K-House',
+    clubNameAr: 'ك-هاوس',
     ink: Color(0xFF234EA2),
     accent: Color(0xFFF26522),
     accentDark: Color(0xFFB34C1A),
