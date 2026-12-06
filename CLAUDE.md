@@ -524,9 +524,20 @@ The tenant method of the members' app, Android only. Three clubs (30 Sep):
 
 | Flavor | API slug | App name | applicationId (temporary) | Icon |
 |---|---|---|---|---|
-| `owest` | `ohouse` | O House | `com.example.o_house` | the members' app O West icon |
-| `ryze` | `ryze` | RYZE House | `com.example.o_house.ryze` | the members' app RYZE icon |
-| `kode` | `kode` | KODE House | `com.example.o_house.kode` | the K mark (`kode.png`) on KODE blue |
+| `owest` | `ohouse` | O House | `com.example.o_house` | the staff icon on O West teal |
+| `ryze` | `ryze` | RYZE House | `com.example.o_house.ryze` | the staff icon on RYZE orange |
+| `kode` | `kode` | KODE House | `com.example.o_house.kode` | the staff icon on KODE orange |
+
+**The staff icon (6 Dec):** a white clipboard (the same for every club) holding the club's mark,
+a white tick with an ink edge, on the club's accent. Its own icon on purpose: the members' app
+icons were reused until then, so a phone with both showed the same one twice. It is the launcher
+icon (adaptive, inside the 66 dp safe circle, plus legacy for Android 7), Android's launch screen
+(the club's ink with the icon; Android 12+ draws it from the adaptive icon) and `BrandLogo`
+everywhere (splash, Login, the Home / Profile corner). **Never edit the bitmaps by hand:**
+`python tool/staff_icons.py` renders them all from `assets/tenants/<club>/<club>.png` and the
+`ink` / `accent` in `tenant.dart`, plus the Play icons in `tool/staff_icons_out/`;
+`test/launcher_icons_test.dart` fails if a colour or a size drifts. Spec:
+`docs/superpowers/specs/2026-12-06-staff-app-icons-design.md`.
 
 Distinct temporary ids so all three install side by side on one test phone;
 all become `com.blueribbon.<newapp>.<club>` at the app ID decision. RYZE and
@@ -541,9 +552,10 @@ local API whose `CLUBS` has a dev-only entry for them. The club names
 - **Dart:** `lib/tenant.dart`. Only public values: the Supabase secret key
   lives in the API alone. Brand colours (`AppColors.ink/cyan/cyanDark/cyanTint/onCyan`)
   come from the tenant (see §6 for the rule); magenta and the neutrals are shared.
-- **Assets:** `assets/tenants/<tenant>/<tenant>.png`, light artwork on a
-  transparent ground (it only ever sits on the ink header). Every club's logo
-  ships in every build.
+- **Assets:** `assets/tenants/<tenant>/<tenant>.png` is the club's own mark,
+  light artwork on a transparent ground: the source the staff icon is rendered
+  from, never shown on its own. `<tenant>_app_icon.png` is the rendered icon,
+  `TenantConfig.logo`. Every club's files ship in every build.
 - **Running another club:** `tool\run_dev.ps1 -Flavor ryze` (dev), or
   `--flavor kode --dart-define=TENANT_NAME=KODE`. A build for the Railway test
   API adds `--dart-define=ENVIRONMENT=prod --dart-define=API_URL=https://o-house-api-production.up.railway.app`.
