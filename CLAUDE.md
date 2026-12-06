@@ -524,9 +524,13 @@ The tenant method of the members' app, Android only. Three clubs (30 Sep):
 
 | Flavor | API slug | App name | applicationId (temporary) | Icon |
 |---|---|---|---|---|
-| `owest` | `ohouse` | O House | `com.example.o_house` | the staff icon on O West teal |
-| `ryze` | `ryze` | RYZE House | `com.example.o_house.ryze` | the staff icon on RYZE orange |
-| `kode` | `kode` | KODE House | `com.example.o_house.kode` | the staff icon on KODE orange |
+| `owest` | `ohouse` | O-House | `com.example.o_house` | the staff icon on O West teal |
+| `ryze` | `ryze` | R-House | `com.example.o_house.ryze` | the staff icon on RYZE orange |
+| `kode` | `kode` | K-House | `com.example.o_house.kode` | the staff icon on KODE orange |
+
+**Names (6 Dec):** O-House, R-House, K-House (Arabic أو هاوس, آر هاوس, كي هاوس), one pattern so the
+three read as one product; `tenant_test` keeps the launcher label (`app_name` in `build.gradle.kts`)
+equal to `appNameEn`. Build 7 (`1.0.0+7`) is the first with the new names and icon.
 
 **The staff icon (6 Dec):** a white clipboard (the same for every club) holding the club's mark,
 a white tick with an ink edge, on the club's accent. Its own icon on purpose: the members' app

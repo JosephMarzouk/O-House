@@ -89,8 +89,8 @@ const pilotApiUrl = 'https://o-house-api-production.up.railway.app';
 const tenantConfigs = {
   Tenant.owest: TenantConfig(
     clubSlug: 'ohouse',
-    appNameEn: 'O House',
-    appNameAr: 'او هاوس',
+    appNameEn: 'O-House',
+    appNameAr: 'أو هاوس',
     clubNameEn: 'O West Sports Club',
     clubNameAr: 'نادي أو ويست الرياضي',
     ink: Color(0xFF1D2749),
@@ -104,8 +104,8 @@ const tenantConfigs = {
   // TODO(club names): the clubs' official EN/AR names are still to confirm.
   Tenant.ryze: TenantConfig(
     clubSlug: 'ryze',
-    appNameEn: 'RYZE House',
-    appNameAr: 'رايز هاوس',
+    appNameEn: 'R-House',
+    appNameAr: 'آر هاوس',
     clubNameEn: 'RYZE',
     clubNameAr: 'رايز',
     ink: Color(0xFF032F39),
@@ -118,8 +118,8 @@ const tenantConfigs = {
   ),
   Tenant.kode: TenantConfig(
     clubSlug: 'kode',
-    appNameEn: 'KODE House',
-    appNameAr: 'كود هاوس',
+    appNameEn: 'K-House',
+    appNameAr: 'كي هاوس',
     clubNameEn: 'KODE',
     clubNameAr: 'كود',
     ink: Color(0xFF234EA2),

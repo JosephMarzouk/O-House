@@ -38,6 +38,32 @@ void main() {
     }
   });
 
+  // 6 Dec: one name pattern for the three staff apps, so they read as one
+  // product and never as the clubs' members' apps.
+  test('the apps are O-House, R-House and K-House', () {
+    expect({for (final t in Tenant.values) t: tenantConfigs[t]!.appNameEn}, {
+      Tenant.owest: 'O-House',
+      Tenant.ryze: 'R-House',
+      Tenant.kode: 'K-House',
+    });
+    expect({for (final t in Tenant.values) t: tenantConfigs[t]!.appNameAr}, {
+      Tenant.owest: 'أو هاوس',
+      Tenant.ryze: 'آر هاوس',
+      Tenant.kode: 'كي هاوس',
+    });
+  });
+
+  test('the launcher label (build.gradle.kts app_name) is the app name', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    for (final t in Tenant.values) {
+      final block = RegExp('create\\("${t.name}"\\) \\{(.*?)\\n        \\}', dotAll: true)
+          .firstMatch(gradle)!
+          .group(1)!;
+      expect(block, contains('resValue("string", "app_name", "${tenantConfigs[t]!.appNameEn}")'),
+          reason: t.name);
+    }
+  });
+
   test('every tenant\'s brand colours stay readable', () {
     double contrast(Color a, Color b) {
       final x = a.computeLuminance(), y = b.computeLuminance();
