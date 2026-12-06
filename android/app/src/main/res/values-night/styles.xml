@@ -13,6 +13,8 @@
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <!-- The club's ink (not the OS light/dark default): any gap before
+             Flutter paints matches the splash instead of flashing white. -->
+        <item name="android:windowBackground">@color/launch_background</item>
     </style>
 </resources>

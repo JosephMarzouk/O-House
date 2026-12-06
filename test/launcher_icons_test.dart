@@ -36,6 +36,38 @@ Future<(int, int, Uint8List)> rgba(WidgetTester tester, String path) async {
 }
 
 void main() {
+  group('Android launch screen: the club\'s ink and icon, never white', () {
+    String main(String path) => File('android/app/src/main/res/$path').readAsStringSync();
+
+    test('the launch drawable is the club colour with the icon centred', () {
+      for (final f in ['drawable/launch_background.xml', 'drawable-v21/launch_background.xml']) {
+        final s = main(f);
+        expect(s, contains('@color/launch_background'), reason: f);
+        expect(s, contains('@drawable/launch_image'), reason: f);
+        expect(s, isNot(contains('@android:color/white')), reason: f);
+      }
+    });
+
+    test('light and dark themes both open on it, and stay on it behind Flutter', () {
+      for (final f in ['values/styles.xml', 'values-night/styles.xml']) {
+        final s = main(f);
+        expect(s, contains('<item name="android:windowBackground">@drawable/launch_background</item>'),
+            reason: f);
+        expect(s, contains('<item name="android:windowBackground">@color/launch_background</item>'),
+            reason: '$f NormalTheme');
+        expect(s, isNot(contains('?android:colorBackground')), reason: f);
+      }
+    });
+
+    test('Android 12+ draws its own splash: the same ink behind the icon', () {
+      for (final f in ['values-v31/styles.xml', 'values-night-v31/styles.xml']) {
+        expect(main(f),
+            contains('<item name="android:windowSplashScreenBackground">@color/launch_background</item>'),
+            reason: f);
+      }
+    });
+  });
+
   for (final t in Tenant.values) {
     final c = tenantConfigs[t]!;
 
