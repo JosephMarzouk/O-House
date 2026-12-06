@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:o_house/tenant.dart';
+import 'package:o_house/theme.dart';
 
 /// The staff app's icon (clipboard + tick + club mark, 6 Dec 2026), as the
 /// Android build and the app ship it. Every bitmap here is rendered by
@@ -48,15 +49,27 @@ void main() {
       }
     });
 
-    test('light and dark themes both open on it, and stay on it behind Flutter', () {
+    test('light and dark themes both open on it', () {
+      for (final f in ['values/styles.xml', 'values-night/styles.xml']) {
+        expect(main(f),
+            contains('<item name="android:windowBackground">@drawable/launch_background</item>'),
+            reason: f);
+      }
+    });
+
+    // Behind Flutter while the app runs (NormalTheme) the window shows through
+    // on surface changes: back from the camera, the keyboard resizing Login.
+    // The ink there flashed over the paper screens (final review, 6 Dec), the
+    // OS default flashed white in dark mode: it is the app's own paper.
+    test('behind the running app the window is the app\'s paper, not the ink', () {
       for (final f in ['values/styles.xml', 'values-night/styles.xml']) {
         final s = main(f);
-        expect(s, contains('<item name="android:windowBackground">@drawable/launch_background</item>'),
-            reason: f);
-        expect(s, contains('<item name="android:windowBackground">@color/launch_background</item>'),
+        expect(s, contains('<item name="android:windowBackground">@color/window_background</item>'),
             reason: '$f NormalTheme');
-        expect(s, isNot(contains('?android:colorBackground')), reason: f);
+        expect(s, isNot(contains('@color/launch_background</item>')), reason: f);
       }
+      expect(main('values/colors.xml'),
+          contains('<color name="window_background">${hex(AppColors.paper)}</color>'));
     });
 
     test('Android 12+ draws its own splash: the same ink behind the icon', () {

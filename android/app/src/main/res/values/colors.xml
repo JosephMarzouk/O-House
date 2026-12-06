@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the running Flutter UI (NormalTheme): AppColors.paper in
+         lib/theme.dart, so a surface change shows the app's own background.
+         The launch colours are per club, src/<club>/res/values/colors.xml. -->
+    <color name="window_background">#F3F2F2</color>
+</resources>
