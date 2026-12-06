@@ -32,7 +32,7 @@ void main() {
       expect(c.clubSlug, isNotEmpty);
       expect(c.appNameEn, isNotEmpty);
       expect(c.appNameAr, isNotEmpty);
-      expect(c.logo, 'assets/tenants/${t.name}/${t.name}.png');
+      expect(c.logo, 'assets/tenants/${t.name}/${t.name}_app_icon.png');
       // A renamed logo once broke the build silently: the path must exist.
       expect(File(c.logo).existsSync(), isTrue, reason: '${t.name} logo');
     }
