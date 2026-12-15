@@ -128,7 +128,8 @@ const tenantConfigs = {
     accentTint: Color(0xFFFDEBE1),
     onAccent: Color(0xFFFFFFFF),
     logo: 'assets/tenants/kode/kode_app_icon.png',
-    apiUrl: pilotApiUrl, // TODO(club railway): KODE's own API domain
+    // K-House's own Railway (project k-house on KODE's account), live 14 Dec.
+    apiUrl: 'https://o-house-api-production-4a83cdd3.up.railway.app',
   ),
 };
 
