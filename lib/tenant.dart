@@ -79,13 +79,6 @@ class TenantConfig {
       languageCode == 'ar' ? clubNameAr : clubNameEn;
 }
 
-/// The Railway test project's API, which serves all three clubs during the
-/// pilot (from 20 Oct 2026; RYZE and KODE through CLUB_ALIASES on O House's
-/// database).
-/// ponytail: every club points here until its own Railway project is up; then
-/// replace that club's `apiUrl` with its own domain and build its app again.
-const pilotApiUrl = 'https://o-house-api-production.up.railway.app';
-
 const tenantConfigs = {
   Tenant.owest: TenantConfig(
     clubSlug: 'ohouse',
@@ -99,7 +92,8 @@ const tenantConfigs = {
     accentTint: Color(0xFFE5F4F5),
     onAccent: Color(0xFFFFFFFF),
     logo: 'assets/tenants/owest/owest_app_icon.png',
-    apiUrl: pilotApiUrl, // TODO(club railway): O West's own API domain
+    // O West's own Railway (project o-house, 17 Dec 2026), on O House's database.
+    apiUrl: 'https://o-house-api-production-b2aacee8.up.railway.app',
   ),
   // R-House and K-House are the official names (6 Dec), for the app and the club.
   Tenant.ryze: TenantConfig(
