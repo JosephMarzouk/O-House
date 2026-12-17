@@ -114,7 +114,8 @@ const tenantConfigs = {
     accentTint: Color(0xFFF9F6ED),
     onAccent: Color(0xFF032F39),
     logo: 'assets/tenants/ryze/ryze_app_icon.png',
-    apiUrl: pilotApiUrl, // TODO(club railway): RYZE's own API domain
+    // R-House's own Railway (project r-house on RYZE's account), live 17 Dec.
+    apiUrl: 'https://o-house-api-production-c9a2ff9e.up.railway.app',
   ),
   Tenant.kode: TenantConfig(
     clubSlug: 'kode',
