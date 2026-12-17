@@ -1,4 +1,4 @@
-package com.example.o_house
+package com.blueribbon.clubops
 
 import android.app.NotificationChannel
 import android.app.NotificationManager

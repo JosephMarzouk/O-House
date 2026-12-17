@@ -16,7 +16,9 @@ googleServices {
 }
 
 android {
-    namespace = "com.example.o_house"
+    // The Kotlin code's package (MainActivity), shared by every club's app.
+    // It is not the store identity: that is each flavor's applicationId.
+    namespace = "com.blueribbon.clubops"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -26,8 +28,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.o_house"
+        // Every flavor sets its own applicationId (below).
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Android 8+ (decided 18 Oct, F-10), not Flutter's default 24 (Android 7):
@@ -53,23 +54,23 @@ android {
     productFlavors {
         create("owest") {
             dimension = "tenant"
-            // TODO(app id): com.blueribbon.<newapp>.owest once the name is
-            // confirmed. Permanent once the Play Store listing exists.
-            applicationId = "com.example.o_house"
+            // Play Store ids (decided 17 Dec). Permanent once each listing
+            // exists. Android allows no "-", hence ohouse, not o-house. Each
+            // id has its own Android app in that club's Firebase project, so
+            // its google-services.json (src/<flavor>/) must name the same id.
+            applicationId = "com.blueribbon.ohouse"
             resValue("string", "app_name", "O-House")
         }
         // Icons: the staff icon per club (src/<flavor>/res), from tool/staff_icons.py.
         // Names (6 Dec): O-House, R-House, K-House; tenant_test keeps them = appNameEn.
-        // TODO(app id): com.blueribbon.<newapp>.<club>, as for owest. Distinct
-        // ids for now so all three install side by side on one test phone.
         create("ryze") {
             dimension = "tenant"
-            applicationId = "com.example.o_house.ryze"
+            applicationId = "com.blueribbon.rhouse"
             resValue("string", "app_name", "R-House")
         }
         create("kode") {
             dimension = "tenant"
-            applicationId = "com.example.o_house.kode"
+            applicationId = "com.blueribbon.khouse"
             resValue("string", "app_name", "K-House")
         }
     }

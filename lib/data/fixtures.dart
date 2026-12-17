@@ -56,7 +56,7 @@ Assignment _assignment({
 }) => Assignment(
   id: id,
   assigneeId: 'demo-user',
-  assigneeName: 'Joseph Marzouk',
+  assigneeName: 'Ahmed Hassan',
   titleEn: titleEn,
   titleAr: titleAr,
   siteNameEn: siteEn,
@@ -138,7 +138,6 @@ List<Assignment> demoAssignments() => [
     windowStart: '11:30:00',
     windowEnd: '13:00:00',
     status: 'rejected',
-    reviewNote: '1 place returned by Joseph Marzouk',
     items: _items(
       'demo-3',
       const [
